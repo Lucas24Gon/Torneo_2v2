@@ -309,7 +309,6 @@
       z-index: 2;
     }
 
-    /* Tarjeta clickeable completa para Pickear / Vetar */
     .map-card.clickable {
       cursor: pointer;
     }
@@ -322,7 +321,6 @@
       background: linear-gradient(180deg, rgba(12, 6, 22, 0.24) 0%, rgba(12, 6, 22, 0.62) 100%);
     }
 
-    /* Al pasar el cursor para pickear: imagen nítida y normal */
     .map-card.clickable.pickable:hover {
       filter: brightness(1.06) contrast(1.04);
       border-color: #86efac;
@@ -390,7 +388,6 @@
       background: linear-gradient(180deg, rgba(69, 10, 10, 0.62) 0%, rgba(24, 5, 10, 0.9) 100%);
     }
 
-    /* Grietas superpuestas sobre mapas vetados / descartados */
     .crack-overlay {
       position: absolute;
       inset: 0;
@@ -421,7 +418,6 @@
       border: 1px solid #a855f7; margin-bottom: 14px; font-weight: bold; color: #faf5ff;
     }
 
-    /* Overlay dividido en dos mitades degradadas para elegir o sortear CT / TT */
     .side-split-overlay {
       position: absolute;
       inset: 0;
@@ -471,7 +467,6 @@
       transform: scale(1.16);
     }
 
-    /* Letras CT (azul con borde blanco) y TT (naranja con borde blanco) */
     .side-label-ct,
     .side-label-tt {
       font-size: 28px;
@@ -502,7 +497,6 @@
       border-radius: 5px;
     }
 
-    /* Resultado final centrado en medio de la imagen */
     .side-final-center {
       margin: auto 0;
       display: flex;
@@ -701,7 +695,7 @@
       </div>
     </div>
 
-    <!-- Solo visible en Vista Admin (?rol=ADMIN o sin parámetro) -->
+    <!-- Barra visible si el acceso original no está bloqueado por ?rol=A o ?rol=B -->
     <div id="adminTopBar" class="top-bar">
       <button id="btnViewAdmin" class="secondary active" onclick="setRole('ADMIN')">Vista Admin</button>
       <button id="btnViewA" class="secondary" onclick="setRole('A')">PC Jugador Equipo A</button>
@@ -842,8 +836,10 @@
       </svg>
     `;
 
+    const lockedUrlRole = getLockedRoleFromUrl();
+
     let state = {
-      role: "ADMIN",
+      role: lockedUrlRole,
       teamA: "Equipo A",
       teamB: "Equipo B",
       starter: "A",
@@ -1027,15 +1023,16 @@
     function applyRoleVisibility(role) {
       state.role = role;
       const isAdmin = role === "ADMIN";
+      const isUrlPlayerLocked = lockedUrlRole === "A" || lockedUrlRole === "B";
 
       if (isAdmin) {
         hideIntroImmediately();
       }
 
-      document.getElementById("adminTopBar").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminTopBar").classList.toggle("hidden", isUrlPlayerLocked);
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
 
-      if (isAdmin) {
+      if (!isUrlPlayerLocked) {
         document.getElementById("btnViewAdmin").classList.toggle("active", role === "ADMIN");
         document.getElementById("btnViewA").classList.toggle("active", role === "A");
         document.getElementById("btnViewB").classList.toggle("active", role === "B");
@@ -1046,9 +1043,8 @@
     }
 
     function setRole(role) {
-      const urlRole = new URLSearchParams(window.location.search).get("rol");
-      if (urlRole && (urlRole.toUpperCase() === "A" || urlRole.toUpperCase() === "B")) {
-        applyRoleVisibility(urlRole.toUpperCase());
+      if (lockedUrlRole === "A" || lockedUrlRole === "B") {
+        applyRoleVisibility(lockedUrlRole);
         return;
       }
       applyRoleVisibility(role);
@@ -1730,7 +1726,7 @@
     }
 
     rebuildTeamInputs(false);
-    applyRoleVisibility(getLockedRoleFromUrl());
+    applyRoleVisibility(lockedUrlRole);
   </script>
 </body>
 </html>
