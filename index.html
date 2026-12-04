@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo 2v2 CS - Veto de Mapas</title>
+  <style>
+    :root {
+      --bg-logo: url("imagenes/trinova_logo.jfif");
+      --logo-blur: 2.5px;
+      --logo-opacity: 0.22;
+    }
+
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #09070d 0%, #160c26 48%, #2a1046 100%);
+      color: #f5f3ff;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Logo de fondo cubriendo toda la pantalla con desenfoque suave */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -10px;
+      background-image: var(--bg-logo);
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: cover;
+      filter: blur(var(--logo-blur));
+      opacity: var(--logo-opacity);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    h1 { color: #f3e8ff; text-shadow: 0 2px 14px rgba(168, 85, 247, 0.35); }
+    h2, h3 { margin-top: 0; color: #f3e8ff; }
+
+    .top-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+    button {
+      background: #7e22ce; color: #fff; border: 1px solid #a855f7; padding: 8px 14px;
+      border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.15s ease;
+    }
+    button:hover { background: #9333ea; }
+    button.secondary { background: #231636; border-color: #4c1d95; color: #e9d5ff; padding: 10px 16px; }
+    button.secondary.active { background: #a855f7; border-color: #d8b4fe; color: #0b0614; }
+    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 12px; font-size: 13px; }
+    button.side-btn.t-side { background: #9d174d; border-color: #f472b6; }
+    button.small-btn { padding: 5px 10px; font-size: 12px; }
+    button.ghost-btn { background: #1a0d2e; border-color: #6b21a8; color: #e9d5ff; }
+    button.ghost-btn:hover { background: #2e1065; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .card {
+      background: rgba(24, 13, 40, 0.84);
+      border: 1px solid #4c1d95;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .grid-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; color: #d8b4fe; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #5b21b6;
+      background: #12091f; color: #fff;
+    }
+    .maps-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .map-chip {
+      background: #140a24; border: 1px solid #6b21a8; padding: 6px 12px;
+      border-radius: 6px; font-size: 14px; color: #f3e8ff;
+    }
+    .maps-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .map-card {
+      grid-column: span 2;
+      position: relative;
+      overflow: hidden;
+      background-color: #12091f;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid #4c1d95;
+      border-radius: 10px;
+      padding: 16px 12px;
+      min-height: 195px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, filter 0.15s ease;
+    }
+    .map-card.center-fifth {
+      grid-column: 4 / span 2;
+    }
+    @media (max-width: 720px) {
+      .maps-grid { grid-template-columns: repeat(2, 1fr); }
+      .map-card, .map-card.center-fifth { grid-column: span 1; }
+    }
+    .map-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(12, 6, 22, 0.52) 0%, rgba(12, 6, 22, 0.88) 100%);
+      z-index: 0;
+    }
+    .map-card > * {
+      position: relative;
+      z-index: 1;
+    }
+    .map-title {
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    }
+    .map-card.roulette-active {
+      border-color: #e879f9;
+      transform: scale(1.05);
+      box-shadow: 0 0 22px rgba(232, 121, 249, 0.85);
+    }
+    .map-card.roulette-active::before {
+      background: linear-gradient(180deg, rgba(88, 28, 135, 0.45) 0%, rgba(59, 7, 100, 0.78) 100%);
+    }
+    .map-card.banned {
+      border-color: #ef4444;
+      filter: grayscale(85%);
+      opacity: 0.58;
+    }
+    .map-card.banned::before {
+      background: linear-gradient(180deg, rgba(69, 10, 10, 0.58) 0%, rgba(28, 6, 12, 0.88) 100%);
+    }
+    .map-card.picked {
+      border-color: #22c55e;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+    }
+    .map-card.picked::before {
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.48) 0%, rgba(10, 32, 24, 0.86) 100%);
+    }
+    .status-badge {
+      display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: bold; text-transform: uppercase;
+    }
+    .badge-avail { background: rgba(59, 7, 100, 0.9); color: #e9d5ff; border: 1px solid #7e22ce; }
+    .badge-roulette { background: #86198f; color: #fae8ff; }
+    .badge-banned { background: #7f1d1d; color: #fca5a5; }
+    .badge-picked { background: #14532d; color: #86efac; }
+    .turn-banner {
+      padding: 12px 16px; border-radius: 8px; background: #2e1065;
+      border: 1px solid #a855f7; margin-bottom: 14px; font-weight: bold; color: #faf5ff;
+    }
+    .map-side-area {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .side-prompt {
+      font-size: 12px;
+      font-weight: bold;
+      color: #f3e8ff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+    }
+    .side-btns { display: flex; gap: 6px; justify-content: center; }
+    .side-roll-box { display: inline-flex; align-items: center; gap: 6px; }
+    .side-pill {
+      padding: 4px 9px; border-radius: 6px; font-weight: bold; font-size: 12px;
+      border: 1px solid #4c1d95; background: #1a0d2e; color: #d8b4fe;
+    }
+    .side-pill.lit {
+      background: #a855f7; color: #090510; border-color: #f0abfc;
+      box-shadow: 0 0 14px rgba(217, 70, 239, 0.75);
+    }
+    .side-result-text {
+      font-size: 12px;
+      font-weight: bold;
+      color: #bbf7d0;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #22c55e;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .bracket-setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .bracket-helper {
+      font-size: 12px;
+      color: #d8b4fe;
+      margin-top: 8px;
+    }
+    .bracket-board {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      padding: 14px 4px 8px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .bracket-round {
+      min-width: 245px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .round-title {
+      text-align: center;
+      font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #e9d5ff;
+      background: #23123d;
+      border: 1px solid #6b21a8;
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+    .matches-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      flex: 1;
+      gap: 14px;
+    }
+    .match-box {
+      background: rgba(16, 8, 28, 0.92);
+      border: 1px solid #5b21b6;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+    .match-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #c4b5fd;
+    }
+    .slot-btn {
+      width: 100%;
+      text-align: left;
+      background: #1b0f2e;
+      border: 1px solid #4c1d95;
+      color: #f5f3ff;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slot-btn:hover:not(:disabled) {
+      background: #3b0764;
+      border-color: #c084fc;
+    }
+    .slot-btn.winner {
+      background: rgba(20, 83, 45, 0.85);
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+    .slot-btn.loser {
+      opacity: 0.55;
+      border-color: #7f1d1d;
+    }
+    .winner-tag {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      background: #16a34a;
+      color: #052e16;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .champion-banner {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(88, 28, 135, 0.8), rgba(126, 34, 206, 0.85));
+      border: 1px solid #f0abfc;
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      color: #faf5ff;
+      box-shadow: 0 0 20px rgba(217, 70, 239, 0.35);
+    }
+
+    .role-tag { font-size: 13px; color: #d8b4fe; margin-left: auto; }
+    .player-badge {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(46, 16, 101, 0.85);
+      border: 1px solid #a855f7;
+      font-size: 13px;
+      font-weight: bold;
+      color: #f3e8ff;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Torneo 2v2 Counter-Strike — Veto de Mapas</h1>
+
+    <!-- Solo visible en Vista Admin (?rol=ADMIN o sin parámetro) -->
+    <div id="adminTopBar" class="top-bar">
+      <button id="btnViewAdmin" class="secondary active" onclick="setRole('ADMIN')">Vista Admin</button>
+      <button id="btnViewA" class="secondary" onclick="setRole('A')">PC Jugador Equipo A</button>
+      <button id="btnViewB" class="secondary" onclick="setRole('B')">PC Jugador Equipo B</button>
+      <span id="roleIndicator" class="role-tag">Rol actual: ADMIN</span>
+    </div>
+
+    <!-- Cartel limpio para las PCs de los jugadores -->
+    <div id="playerHeader" class="player-badge hidden"></div>
+
+    <!-- Panel exclusivo del Admin -->
+    <div id="adminPanel">
+      <div class="card">
+        <h2>Cuadro del Torneo (Eliminación Directa)</h2>
+        <div class="grid-config">
+          <div>
+            <label>Cantidad de equipos</label>
+            <select id="bracketTeamCountSelect" onchange="rebuildTeamInputs()">
+              <option value="4">4 equipos (Semifinales -> Final)</option>
+              <option value="8" selected>8 equipos (Cuartos -> Semis -> Final)</option>
+              <option value="16">16 equipos (Octavos -> Cuartos -> Semis -> Final)</option>
+              <option value="32">32 equipos (16avos -> Octavos -> Cuartos -> Semis -> Final)</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 8px;">
+            <button class="ghost-btn" type="button" onclick="fillDefaultTeamNames()">Autocompletar nombres</button>
+            <button type="button" onclick="generateBracket()">Generar / Reiniciar Cuadro</button>
+          </div>
+        </div>
+
+        <div id="teamInputsContainer" class="bracket-setup-grid"></div>
+        <div class="bracket-helper">
+          Hacé clic sobre el equipo ganador de cada cruce para pasarlo a la siguiente ronda hasta la final.
+        </div>
+
+        <div id="bracketBoardContainer"></div>
+      </div>
+
+      <div class="card">
+        <h2>Configuración del Veto (Cruce Actual)</h2>
+        <div class="grid-config">
+          <div>
+            <label>Equipo A</label>
+            <input id="teamAInput" value="Equipo A" />
+          </div>
+          <div>
+            <label>Equipo B</label>
+            <input id="teamBInput" value="Equipo B" />
+          </div>
+          <div>
+            <label>Formato de serie</label>
+            <select id="formatSelect">
+              <option value="BO1">BO1 (Al mejor de 1)</option>
+              <option value="BO3">BO3 (Al mejor de 3)</option>
+            </select>
+          </div>
+        </div>
+
+        <label style="margin-top: 14px;">Pool oficial del torneo (5 mapas)</label>
+        <div class="maps-pool">
+          <span class="map-chip">Inferno</span>
+          <span class="map-chip">Nuke</span>
+          <span class="map-chip">Vertigo</span>
+          <span class="map-chip">Cobblestone</span>
+          <span class="map-chip">Overpass</span>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button id="btnStartVeto" onclick="startVeto()">Sortear inicio y comenzar Veto</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Área de Veto: visible para todos cuando hay veto activo -->
+    <div id="vetoArea" class="card hidden">
+      <div id="turnBanner" class="turn-banner"></div>
+      <div id="mapsGrid" class="maps-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const POOL_MAPS = ["Inferno", "Nuke", "Vertigo", "Cobblestone", "Overpass"];
+
+    const MAP_IMAGES = {
+      "Inferno": "imagenes/inferno.webp",
+      "Nuke": "imagenes/nuke.webp",
+      "Vertigo": "imagenes/vertigo.webp",
+      "Cobblestone": "imagenes/cobblestone.webp",
+      "Overpass": "imagenes/overpass.webp"
+    };
+
+    let state = {
+      role: "ADMIN",
+      teamA: "Equipo A",
+      teamB: "Equipo B",
+      starter: "A",
+      format: "BO1",
+      steps: [],
+      currentStepIndex: 0,
+      maps: [],
+      deciderRolled: false,
+      isRolling: false,
+      highlightedMapIndex: null,
+      rollingMapName: null,
+      highlightedSide: null,
+      bracket: {
+        teamCount: 8,
+        rounds: [],
+        champion: null
+      }
+    };
+
+    function getLockedRoleFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const rol = (params.get("rol") || "").toUpperCase();
+      if (rol === "A" || rol === "B") return rol;
+      return "ADMIN";
+    }
+
+    function applyRoleVisibility(role) {
+      state.role = role;
+      const isAdmin = role === "ADMIN";
+
+      document.getElementById("adminTopBar").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
+      document.getElementById("playerHeader").classList.toggle("hidden", isAdmin);
+
+      if (!isAdmin) {
+        document.getElementById("playerHeader").textContent =
+          role === "A" ? "PC Jugador — Equipo A (Solo Veto)" : "PC Jugador — Equipo B (Solo Veto)";
+      } else {
+        document.getElementById("btnViewAdmin").classList.toggle("active", role === "ADMIN");
+        document.getElementById("btnViewA").classList.toggle("active", role === "A");
+        document.getElementById("btnViewB").classList.toggle("active", role === "B");
+        document.getElementById("roleIndicator").textContent = `Rol actual: ${role}`;
+      }
+
+      renderVeto();
+    }
+
+    function setRole(role) {
+      // Si la URL fuerza ?rol=A o ?rol=B, no permite cambiar desde botones
+      const urlRole = new URLSearchParams(window.location.search).get("rol");
+      if (urlRole && (urlRole.toUpperCase() === "A" || urlRole.toUpperCase() === "B")) {
+        applyRoleVisibility(urlRole.toUpperCase());
+        return;
+      }
+      applyRoleVisibility(role);
+    }
+
+    function getTeamName(code) {
+      return code === "A" ? state.teamA : state.teamB;
+    }
+
+    function getOtherTeam(code) {
+      return code === "A" ? "B" : "A";
+    }
+
+    function randomChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    /* ==================== LÓGICA DEL CUADRO DEL TORNEO ==================== */
+    function rebuildTeamInputs() {
+      const count = parseInt(document.getElementById("bracketTeamCountSelect").value, 10) || 8;
+      const container = document.getElementById("teamInputsContainer");
+      const currentValues = Array.from(container.querySelectorAll("input")).map(inp => inp.value);
+
+      container.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const val = currentValues[i] || `Equipo ${i + 1}`;
+        container.innerHTML += `
+          <div>
+            <label>Equipo #${i + 1}</label>
+            <input class="bracket-team-input" type="text" value="${escapeHtml(val)}" placeholder="Equipo ${i + 1}" />
+          </div>
+        `;
+      }
+
+      generateBracket();
+    }
+
+    function fillDefaultTeamNames() {
+      const inputs = document.querySelectorAll(".bracket-team-input");
+      inputs.forEach((inp, i) => {
+        inp.value = `Equipo ${i + 1}`;
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getRoundName(totalRounds, roundIndex) {
+      const remainingMatches = Math.pow(2, totalRounds - 1 - roundIndex);
+      if (remainingMatches === 1) return "Final";
+      if (remainingMatches === 2) return "Semifinales";
+      if (remainingMatches === 4) return "Cuartos de Final";
+      if (remainingMatches === 8) return "Octavos de Final";
+      if (remainingMatches === 16) return "Dieciseisavos de Final";
+      return `Ronda ${roundIndex + 1}`;
+    }
+
+    function generateBracket() {
+      const validSizes = [4, 8, 16, 32];
+      const rawCount = parseInt(document.getElementById("bracketTeamCountSelect").value, 10);
+      const count = validSizes.includes(rawCount) ? rawCount : 8;
+
+      const inputs = Array.from(document.querySelectorAll(".bracket-team-input"));
+      const teams = [];
+      for (let i = 0; i < count; i++) {
+        const txt = inputs[i] ? inputs[i].value.trim() : "";
+        teams.push(txt || `Equipo ${i + 1}`);
+      }
+
+      const totalRounds = Math.log2(count);
+      const rounds = [];
+
+      for (let r = 0; r < totalRounds; r++) {
+        const matchesInRound = count / Math.pow(2, r + 1);
+        const roundMatches = [];
+        for (let m = 0; m < matchesInRound; m++) {
+          roundMatches.push({
+            id: `r${r}-m${m}`,
+            team1: r === 0 ? teams[m * 2] : null,
+            team2: r === 0 ? teams[m * 2 + 1] : null,
+            winner: null
+          });
+        }
+        rounds.push(roundMatches);
+      }
+
+      state.bracket = {
+        teamCount: count,
+        rounds,
+        champion: null
+      };
+
+      renderBracket();
+    }
+
+    function clearDownstreamFrom(roundIndex, matchIndex) {
+      const rounds = state.bracket.rounds;
+      const nextRoundIdx = roundIndex + 1;
+      if (nextRoundIdx >= rounds.length) {
+        state.bracket.champion = null;
+        return;
+      }
+      const nextMatchIdx = Math.floor(matchIndex / 2);
+      const slotKey = matchIndex % 2 === 0 ? "team1" : "team2";
+      const nextMatch = rounds[nextRoundIdx][nextMatchIdx];
+
+      if (nextMatch.winner) {
+        nextMatch.winner = null;
+        clearDownstreamFrom(nextRoundIdx, nextMatchIdx);
+      }
+      nextMatch[slotKey] = null;
+      state.bracket.champion = null;
+    }
+
+    function advanceWinner(roundIndex, matchIndex, winnerTeam) {
+      if (!winnerTeam) return;
+      const rounds = state.bracket.rounds;
+      const match = rounds[roundIndex][matchIndex];
+
+      if (match.winner && match.winner !== winnerTeam) {
+        clearDownstreamFrom(roundIndex, matchIndex);
+      }
+
+      match.winner = winnerTeam;
+
+      if (roundIndex + 1 < rounds.length) {
+        const nextRoundIdx = roundIndex + 1;
+        const nextMatchIdx = Math.floor(matchIndex / 2);
+        const slotKey = matchIndex % 2 === 0 ? "team1" : "team2";
+        rounds[nextRoundIdx][nextMatchIdx][slotKey] = winnerTeam;
+      } else {
+        state.bracket.champion = winnerTeam;
+      }
+
+      renderBracket();
+    }
+
+    function loadMatchIntoVeto(roundIndex, matchIndex) {
+      const match = state.bracket.rounds[roundIndex]?.[matchIndex];
+      if (!match || !match.team1 || !match.team2) return;
+
+      document.getElementById("teamAInput").value = match.team1;
+      document.getElementById("teamBInput").value = match.team2;
+      state.teamA = match.team1;
+      state.teamB = match.team2;
+      renderVeto();
+    }
+
+    function renderBracket() {
+      const container = document.getElementById("bracketBoardContainer");
+      const rounds = state.bracket.rounds;
+      if (!rounds || !rounds.length) {
+        container.innerHTML = "";
+        return;
+      }
+
+      let html = `<div class="bracket-board">`;
+      rounds.forEach((roundMatches, rIdx) => {
+        html += `
+          <div class="bracket-round">
+            <div class="round-title">${getRoundName(rounds.length, rIdx)}</div>
+            <div class="matches-column">
+        `;
+
+        roundMatches.forEach((match, mIdx) => {
+          const canPlayVeto = Boolean(match.team1 && match.team2);
+          const slotsDisabled = !match.team1 || !match.team2;
+
+          const t1Class = match.winner === match.team1 ? "slot-btn winner" : (match.winner && match.winner !== match.team1 ? "slot-btn loser" : "slot-btn");
+          const t2Class = match.winner === match.team2 ? "slot-btn winner" : (match.winner && match.winner !== match.team2 ? "slot-btn loser" : "slot-btn");
+
+          html += `
+            <div class="match-box">
+              <div class="match-header">
+                <span>Cruce #${mIdx + 1}</span>
+                <button class="small-btn ghost-btn" type="button" ${canPlayVeto ? "" : "disabled"} onclick="loadMatchIntoVeto(${rIdx}, ${mIdx})">
+                  Cargar al veto
+                </button>
+              </div>
+              <button class="${t1Class}" type="button" ${slotsDisabled ? "disabled" : ""} onclick="advanceWinner(${rIdx}, ${mIdx}, '${escapeHtml(match.team1 || "")}')">
+                <span>${escapeHtml(match.team1 || "Por definir")}</span>
+                ${match.winner === match.team1 ? `<span class="winner-tag">Ganó</span>` : ""}
+              </button>
+              <button class="${t2Class}" type="button" ${slotsDisabled ? "disabled" : ""} onclick="advanceWinner(${rIdx}, ${mIdx}, '${escapeHtml(match.team2 || "")}')">
+                <span>${escapeHtml(match.team2 || "Por definir")}</span>
+                ${match.winner === match.team2 ? `<span class="winner-tag">Ganó</span>` : ""}
+              </button>
+            </div>
+          `;
+        });
+
+        html += `</div></div>`;
+      });
+      html += `</div>`;
+
+      if (state.bracket.champion) {
+        html += `<div class="champion-banner">Campeón del Torneo: ${escapeHtml(state.bracket.champion)}</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    /* ==================== LÓGICA DEL VETO DE MAPAS ==================== */
+    function buildSteps(format, starter) {
+      const second = getOtherTeam(starter);
+      if (format === "BO1") {
+        return [
+          { team: starter, action: "BAN", label: "Ban 1/1" },
+          { team: second, action: "BAN", label: "Ban 1/2" },
+          { team: second, action: "BAN", label: "Ban 2/2" },
+          { team: starter, action: "BAN", label: "Ban final" }
+        ];
+      } else {
+        return [
+          { team: starter, action: "PICK", label: "Pick Mapa 1" },
+          { team: second, action: "PICK", label: "Pick Mapa 2" }
+        ];
+      }
+    }
+
+    function startVeto() {
+      if (state.isRolling) return;
+
+      state.teamA = document.getElementById("teamAInput").value.trim() || "Equipo A";
+      state.teamB = document.getElementById("teamBInput").value.trim() || "Equipo B";
+      state.format = document.getElementById("formatSelect").value;
+      state.starter = randomChoice(["A", "B"]);
+      state.maps = POOL_MAPS.map(name => ({
+        name,
+        status: "AVAILABLE",
+        by: null,
+        order: null,
+        sideChooser: null,
+        sideResult: null
+      }));
+      state.steps = buildSteps(state.format, state.starter);
+      state.currentStepIndex = 0;
+      state.deciderRolled = false;
+      state.isRolling = false;
+      state.highlightedMapIndex = null;
+      state.rollingMapName = null;
+      state.highlightedSide = null;
+
+      document.getElementById("vetoArea").classList.remove("hidden");
+      renderVeto();
+    }
+
+    function getPendingSideMap() {
+      return state.maps.find(m => m.status === "PICKED" && m.sideChooser && m.sideChooser !== "RANDOM" && !m.sideResult) || null;
+    }
+
+    function runMapRoulette(candidateIndices, durationMs, onFinish) {
+      state.isRolling = true;
+      renderVeto();
+
+      const startTime = Date.now();
+      let stepCounter = 0;
+
+      function tick() {
+        const elapsed = Date.now() - startTime;
+        const currentCandidateIdx = candidateIndices[stepCounter % candidateIndices.length];
+        state.highlightedMapIndex = currentCandidateIdx;
+        stepCounter++;
+        renderVeto();
+
+        if (elapsed >= durationMs) {
+          const winnerIndex = randomChoice(candidateIndices);
+          state.highlightedMapIndex = winnerIndex;
+          state.isRolling = false;
+          renderVeto();
+          onFinish(winnerIndex);
+          return;
+        }
+
+        const progress = elapsed / durationMs;
+        const delay = 110 + Math.pow(progress, 2) * 290;
+        setTimeout(tick, delay);
+      }
+
+      tick();
+    }
+
+    function runSideRoulette(mapName, durationMs) {
+      const targetMap = state.maps.find(m => m.name === mapName);
+      if (!targetMap || state.isRolling) return;
+
+      state.isRolling = true;
+      state.rollingMapName = mapName;
+      renderVeto();
+
+      const sides = ["CT", "T"];
+      const startTime = Date.now();
+      let stepCounter = 0;
+
+      function tick() {
+        const elapsed = Date.now() - startTime;
+        state.highlightedSide = sides[stepCounter % sides.length];
+        stepCounter++;
+        renderVeto();
+
+        if (elapsed >= durationMs) {
+          const winnerSide = randomChoice(sides);
+          const otherSide = winnerSide === "CT" ? "T" : "CT";
+          state.highlightedSide = winnerSide;
+          targetMap.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
+          state.isRolling = false;
+          state.rollingMapName = null;
+          renderVeto();
+          return;
+        }
+
+        const progress = elapsed / durationMs;
+        const delay = 110 + Math.pow(progress, 2) * 260;
+        setTimeout(tick, delay);
+      }
+
+      tick();
+    }
+
+    function finalizeBO1Map() {
+      const availableIndices = state.maps
+        .map((m, idx) => ({ m, idx }))
+        .filter(x => x.m.status === "AVAILABLE")
+        .map(x => x.idx);
+
+      const finalIndex = availableIndices[0];
+      if (finalIndex !== undefined) {
+        const finalMap = state.maps[finalIndex];
+        finalMap.status = "PICKED";
+        finalMap.by = "DECIDER";
+        finalMap.order = 1;
+        finalMap.sideChooser = "RANDOM";
+        finalMap.sideResult = null;
+        renderVeto();
+        runSideRoulette(finalMap.name, 3500);
+      }
+    }
+
+    function rollBO3DeciderIfReady() {
+      if (state.format !== "BO3" || state.deciderRolled || state.isRolling) return;
+      if (state.currentStepIndex < state.steps.length) return;
+      if (getPendingSideMap()) return;
+
+      state.deciderRolled = true;
+      const availableIndices = state.maps
+        .map((m, idx) => ({ m, idx }))
+        .filter(x => x.m.status === "AVAILABLE")
+        .map(x => x.idx);
+
+      runMapRoulette(availableIndices, 4000, (deciderIndex) => {
+        state.maps.forEach((m, idx) => {
+          if (m.status === "AVAILABLE") {
+            if (idx === deciderIndex) {
+              m.status = "PICKED";
+              m.by = "DECIDER";
+              m.order = 3;
+              m.sideChooser = "RANDOM";
+              m.sideResult = null;
+            } else {
+              m.status = "BANNED";
+              m.by = "DESCARTADO";
+            }
+          }
+        });
+        state.highlightedMapIndex = null;
+
+        const deciderMap = state.maps[deciderIndex];
+        renderVeto();
+        runSideRoulette(deciderMap.name, 3500);
+      });
+    }
+
+    function handleMapClick(index) {
+      if (state.isRolling || getPendingSideMap()) return;
+      const step = state.steps[state.currentStepIndex];
+      if (!step) return;
+      if (state.role !== "ADMIN" && state.role !== step.team) return;
+
+      const mapObj = state.maps[index];
+      if (mapObj.status !== "AVAILABLE") return;
+
+      if (step.action === "BAN") {
+        mapObj.status = "BANNED";
+        mapObj.by = step.team;
+      } else {
+        const pickedCount = state.maps.filter(m => m.status === "PICKED").length;
+        mapObj.status = "PICKED";
+        mapObj.by = step.team;
+        mapObj.order = pickedCount + 1;
+        mapObj.sideChooser = getOtherTeam(step.team);
+        mapObj.sideResult = null;
+      }
+
+      state.currentStepIndex++;
+
+      if (state.format === "BO1" && state.currentStepIndex >= state.steps.length) {
+        finalizeBO1Map();
+      } else {
+        renderVeto();
+      }
+    }
+
+    function chooseSideOnMap(mapIndex, chosenSide) {
+      if (state.isRolling) return;
+      const mapObj = state.maps[mapIndex];
+      if (!mapObj || mapObj.sideResult || !mapObj.sideChooser || mapObj.sideChooser === "RANDOM") return;
+      if (state.role !== "ADMIN" && state.role !== mapObj.sideChooser) return;
+
+      const chooserName = getTeamName(mapObj.sideChooser);
+      const otherTeam = getOtherTeam(mapObj.sideChooser);
+      const otherName = getTeamName(otherTeam);
+      const otherSide = chosenSide === "CT" ? "T" : "CT";
+
+      mapObj.sideResult = `${chooserName}: ${chosenSide} | ${otherName}: ${otherSide}`;
+      renderVeto();
+
+      if (state.format === "BO3" && state.currentStepIndex >= state.steps.length && !getPendingSideMap()) {
+        rollBO3DeciderIfReady();
+      }
+    }
+
+    function renderVeto() {
+      const startBtn = document.getElementById("btnStartVeto");
+      if (startBtn) startBtn.disabled = state.isRolling;
+
+      if (state.maps.length === 0) return;
+
+      document.getElementById("vetoArea").classList.remove("hidden");
+      const banner = document.getElementById("turnBanner");
+      const grid = document.getElementById("mapsGrid");
+
+      const currentStep = state.steps[state.currentStepIndex];
+      const pendingSideMap = getPendingSideMap();
+      const allStepsDone = !currentStep;
+
+      if (state.isRolling && state.highlightedMapIndex !== null) {
+        banner.textContent = "Sorteando mapa decider entre los mapas restantes...";
+      } else if (state.isRolling && state.rollingMapName !== null) {
+        banner.textContent = `Sorteando lado (CT / T) para ${state.rollingMapName}...`;
+      } else if (pendingSideMap) {
+        const pickerName = getTeamName(pendingSideMap.by);
+        const chooserName = getTeamName(pendingSideMap.sideChooser);
+        banner.textContent = `${pickerName} eligió ${pendingSideMap.name} — Turno de ${chooserName} para elegir lado (CT / T).`;
+      } else if (!allStepsDone) {
+        const teamName = getTeamName(currentStep.team);
+        const actionText = currentStep.action === "BAN" ? "VETAR (BAN)" : "PICKEAR";
+        const canActHere = state.role === "ADMIN" || state.role === currentStep.team;
+        banner.textContent = `Sorteo inicial: empieza ${getTeamName(state.starter)} — Turno de ${teamName}: ${actionText} (${currentStep.label})` +
+          (canActHere ? " [Tu turno]" : " — Esperando...");
+      } else if (state.format === "BO3" && !state.deciderRolled) {
+        banner.textContent = "Picks y lados definidos — Preparando sorteo del mapa decider...";
+      } else {
+        banner.textContent = `Veto completado (${state.format}) — ${state.teamA} vs ${state.teamB}`;
+      }
+
+      grid.innerHTML = "";
+      state.maps.forEach((m, idx) => {
+        const isHighlighted = state.highlightedMapIndex === idx;
+        const canClick = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
+          (state.role === "ADMIN" || state.role === currentStep.team);
+
+        let badgeClass = "badge-avail";
+        let badgeLabel = "Disponible";
+        let cardClass = "map-card";
+        if (idx === 4) cardClass += " center-fifth";
+
+        if (isHighlighted) {
+          cardClass += " roulette-active";
+          badgeClass = "badge-roulette";
+          badgeLabel = "Sorteando...";
+        } else if (m.status === "BANNED") {
+          badgeClass = "badge-banned";
+          badgeLabel = m.by === "DESCARTADO" ? "Descartado" : `Vetado (${getTeamName(m.by)})`;
+          cardClass += " banned";
+        } else if (m.status === "PICKED") {
+          badgeClass = "badge-picked";
+          badgeLabel = m.by === "DECIDER" ? `Decider (Mapa ${m.order})` : `Pick ${m.order}: ${getTeamName(m.by)}`;
+          cardClass += " picked";
+        }
+
+        let bottomContent = "";
+        if (m.status === "PICKED") {
+          if (m.sideResult) {
+            bottomContent = `<div class="side-result-text">${m.sideResult}</div>`;
+          } else if (m.sideChooser === "RANDOM") {
+            const ctLit = state.rollingMapName === m.name && state.highlightedSide === "CT" ? "lit" : "";
+            const tLit = state.rollingMapName === m.name && state.highlightedSide === "T" ? "lit" : "";
+            bottomContent = `
+              <div class="side-roll-box">
+                <span class="side-pill ${ctLit}">CT</span>
+                <span class="side-pill ${tLit}">T</span>
+              </div>
+            `;
+          } else {
+            const chooserName = getTeamName(m.sideChooser);
+            const canChooseSide = !state.isRolling && (state.role === "ADMIN" || state.role === m.sideChooser);
+            bottomContent = `
+              <div class="side-prompt">Elige ${chooserName}:</div>
+              <div class="side-btns">
+                <button class="side-btn" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, 'CT')">CT</button>
+                <button class="side-btn t-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, 'T')">T</button>
+              </div>
+            `;
+          }
+        } else {
+          bottomContent = `
+            <button ${canClick ? "" : "disabled"} onclick="handleMapClick(${idx})">
+              ${currentStep && currentStep.action === "PICK" ? "Pickear" : "Vetar"}
+            </button>
+          `;
+        }
+
+        const bgUrl = MAP_IMAGES[m.name] || "";
+        const bgStyle = bgUrl ? `style="background-image: url('${bgUrl}');"` : "";
+
+        grid.innerHTML += `
+          <div class="${cardClass}" ${bgStyle}>
+            <div>
+              <div class="map-title">${m.name}</div>
+              <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+            </div>
+            <div class="map-side-area">
+              ${bottomContent}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    rebuildTeamInputs();
+    applyRoleVisibility(getLockedRoleFromUrl());
+  </script>
+</body>
+</html>
