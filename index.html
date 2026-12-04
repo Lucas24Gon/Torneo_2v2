@@ -287,7 +287,7 @@
       align-items: center;
       text-align: center;
       user-select: none;
-      transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, filter 0.35s ease;
+      transition: transform 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease, filter 0.45s ease;
     }
     .map-card.center-fifth {
       grid-column: 4 / span 2;
@@ -301,7 +301,7 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(12, 6, 22, 0.36) 0%, rgba(12, 6, 22, 0.78) 100%);
-      transition: background 0.35s ease;
+      transition: background 0.45s ease;
       z-index: 0;
     }
     .map-card > * {
@@ -309,15 +309,15 @@
       z-index: 2;
     }
 
-    /* Destello suave cuando el rival pickea un mapa antes de pasar a PICKED */
-    .map-card.remote-pick-flash {
-      border-color: #86efac;
-      transform: translateY(-2px) scale(1.025);
-      box-shadow: 0 0 22px rgba(74, 222, 128, 0.6);
-      filter: brightness(1.08);
+    /* Iluminación gradual al pickear un mapa antes de pasar al siguiente estado */
+    .map-card.pick-illumination {
+      border-color: #a7f3d0;
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 0 28px rgba(110, 231, 183, 0.8), 0 0 12px rgba(192, 132, 252, 0.45);
+      filter: brightness(1.14) contrast(1.05);
     }
-    .map-card.remote-pick-flash::before {
-      background: linear-gradient(180deg, rgba(10, 6, 20, 0.06) 0%, rgba(10, 6, 20, 0.2) 55%, rgba(10, 6, 20, 0.68) 100%);
+    .map-card.pick-illumination::before {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(10, 6, 20, 0.16) 55%, rgba(10, 6, 20, 0.62) 100%);
     }
 
     .map-card.clickable {
@@ -419,21 +419,25 @@
     .map-card.picked {
       border-color: #22c55e;
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
-      animation: pickedSmoothEnter 0.55s ease forwards;
     }
     .map-card.picked::before {
       background: linear-gradient(180deg, rgba(6, 78, 59, 0.32) 0%, rgba(10, 32, 24, 0.72) 100%);
     }
 
-    @keyframes pickedSmoothEnter {
-      0% {
-        opacity: 0.72;
-        transform: scale(1.02);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
+    .picked-reveal-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .picked-reveal-wrap.revealed {
+      opacity: 1;
+      transform: scale(1);
     }
 
     .status-badge {
@@ -457,6 +461,7 @@
       display: flex;
       width: 100%;
       height: 100%;
+      overflow: hidden;
     }
     .side-half {
       flex: 1;
@@ -464,7 +469,7 @@
       display: flex;
       align-items: center;
       padding-top: 24px;
-      transition: background 0.16s ease, box-shadow 0.16s ease;
+      transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
       position: relative;
     }
     .side-half.ct-half {
@@ -577,7 +582,7 @@
       }
     }
 
-    /* Degradé suave desde los bordes hacia el centro al asignarse el lado del jugador */
+    /* Overlay final del lado elegido: barrido desde el costado + letra al centro + armas en X */
     .single-side-overlay {
       position: absolute;
       inset: 0;
@@ -586,68 +591,92 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      opacity: 0;
-      animation: sideRevealSmooth 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      overflow: hidden;
     }
 
-    @keyframes sideRevealSmooth {
+    /* Capa de barrido direccional */
+    .side-sweep-fill {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Barrido de izquierda a derecha cuando queda CT */
+    .single-side-overlay.ct-solo .side-sweep-fill {
+      background: linear-gradient(
+        90deg,
+        rgba(37, 99, 235, 0.92) 0%,
+        rgba(37, 99, 235, 0.56) 52%,
+        rgba(37, 99, 235, 0.88) 100%
+      );
+      box-shadow: inset 0 0 36px rgba(59, 130, 246, 0.9);
+      transform-origin: left center;
+      animation: sweepFromLeft 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Barrido de derecha a izquierda cuando queda TT */
+    .single-side-overlay.tt-solo .side-sweep-fill {
+      background: linear-gradient(
+        270deg,
+        rgba(245, 158, 11, 0.94) 0%,
+        rgba(245, 158, 11, 0.58) 52%,
+        rgba(245, 158, 11, 0.9) 100%
+      );
+      box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.92);
+      transform-origin: right center;
+      animation: sweepFromRight 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes sweepFromLeft {
       0% {
-        opacity: 0;
-        transform: scale(0.92);
+        clip-path: inset(0 100% 0 0);
+        opacity: 0.65;
       }
       100% {
+        clip-path: inset(0 0 0 0);
         opacity: 1;
-        transform: scale(1);
       }
     }
 
+    @keyframes sweepFromRight {
+      0% {
+        clip-path: inset(0 0 0 100%);
+        opacity: 0.65;
+      }
+      100% {
+        clip-path: inset(0 0 0 0);
+        opacity: 1;
+      }
+    }
+
+    /* Degradé radial sutil encima para conservar profundidad en el centro */
     .single-side-border-grad {
       position: absolute;
       inset: 0;
-      opacity: 0;
-      transform: scale(1.26);
       pointer-events: none;
     }
     .single-side-overlay.ct-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
-        rgba(37, 99, 235, 0) 36%,
-        rgba(37, 99, 235, 0.36) 72%,
-        rgba(37, 99, 235, 0.9) 100%
+        rgba(12, 24, 58, 0.28) 28%,
+        rgba(37, 99, 235, 0.25) 70%,
+        rgba(37, 99, 235, 0.72) 100%
       );
-      box-shadow: inset 0 0 36px rgba(59, 130, 246, 0.88);
-      animation: edgeGradientInward 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .single-side-overlay.tt-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
-        rgba(245, 158, 11, 0) 36%,
-        rgba(245, 158, 11, 0.38) 72%,
-        rgba(245, 158, 11, 0.92) 100%
+        rgba(46, 26, 8, 0.28) 28%,
+        rgba(245, 158, 11, 0.25) 70%,
+        rgba(245, 158, 11, 0.74) 100%
       );
-      box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.9);
-      animation: edgeGradientInward 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes edgeGradientInward {
-      0% {
-        opacity: 0;
-        transform: scale(1.28);
-      }
-      55% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
     }
 
     /* Dos armas cruzadas en X simétrica detrás de la letra del lado */
     .crossed-weapons-bg {
       position: relative;
-      width: 126px;
-      height: 82px;
+      width: 136px;
+      height: 88px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -655,20 +684,70 @@
     }
     .crossed-gun {
       position: absolute;
-      width: 106px;
-      max-height: 52px;
+      width: 108px;
+      max-height: 54px;
       object-fit: contain;
-      opacity: 0.72;
-      filter: brightness(1.28) contrast(1.15) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.95));
+      filter: brightness(1.3) contrast(1.16) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.95));
       pointer-events: none;
+      opacity: 0;
     }
-    /* Cañón hacia arriba a la derecha, culata abajo a la izquierda */
-    .crossed-gun.gun-right-up {
-      transform: rotate(-42deg);
+
+    /* AK (arma1.png): viene desde izquierda y derecha formando X con cañón arriba y culata abajo */
+    .crossed-gun.ak-left-in {
+      animation: akSlideFromLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
     }
-    /* Cañón hacia arriba a la izquierda, culata abajo a la derecha (simetría opuesta) */
-    .crossed-gun.gun-left-up {
-      transform: scaleX(-1) rotate(-42deg);
+    .crossed-gun.ak-right-in {
+      animation: akSlideFromRight 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+
+    @keyframes akSlideFromLeft {
+      0% {
+        opacity: 0;
+        transform: translateX(-78px) rotate(-42deg) scale(0.86);
+      }
+      100% {
+        opacity: 0.74;
+        transform: translateX(0) rotate(-42deg) scale(1);
+      }
+    }
+    @keyframes akSlideFromRight {
+      0% {
+        opacity: 0;
+        transform: translateX(78px) scaleX(-1) rotate(-42deg) scale(0.86);
+      }
+      100% {
+        opacity: 0.74;
+        transform: translateX(0) scaleX(-1) rotate(-42deg) scale(1);
+      }
+    }
+
+    /* M4 (arma2.png): invertida en ángulo respecto al AK para que también quede culata abajo y cañón arriba */
+    .crossed-gun.m4-left-in {
+      animation: m4SlideFromLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+    .crossed-gun.m4-right-in {
+      animation: m4SlideFromRight 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+
+    @keyframes m4SlideFromLeft {
+      0% {
+        opacity: 0;
+        transform: translateX(-78px) scaleX(-1) rotate(42deg) scale(0.86);
+      }
+      100% {
+        opacity: 0.74;
+        transform: translateX(0) scaleX(-1) rotate(42deg) scale(1);
+      }
+    }
+    @keyframes m4SlideFromRight {
+      0% {
+        opacity: 0;
+        transform: translateX(78px) rotate(42deg) scale(0.86);
+      }
+      100% {
+        opacity: 0.74;
+        transform: translateX(0) rotate(42deg) scale(1);
+      }
     }
 
     .single-side-tag-ct,
@@ -680,27 +759,39 @@
       letter-spacing: 1.5px;
       -webkit-text-stroke: 1.6px #ffffff;
       paint-order: stroke fill;
-      animation: tagPopSmooth 0.85s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
-    }
-
-    @keyframes tagPopSmooth {
-      0% {
-        opacity: 0;
-        transform: scale(0.78);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
     }
 
     .single-side-tag-ct {
       color: #2563eb;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(59, 130, 246, 0.85);
+      animation: ctTagMoveToCenter 0.65s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
     }
     .single-side-tag-tt {
       color: #f59e0b;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(251, 191, 36, 0.9);
+      animation: ttTagMoveToCenter 0.65s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+    }
+
+    @keyframes ctTagMoveToCenter {
+      0% {
+        opacity: 0.7;
+        transform: translateX(-54px) scale(0.85);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1.04);
+      }
+    }
+
+    @keyframes ttTagMoveToCenter {
+      0% {
+        opacity: 0.7;
+        transform: translateX(54px) scale(0.85);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1.04);
+      }
     }
 
     /* Resultado final centrado para Vista Admin */
@@ -1074,17 +1165,41 @@
     let introHideTimeout = null;
     let activeRollToken = 0;
 
-    // Para suavizar cuando el equipo rival pickea un mapa
+    // Control de iluminación suave al pickear un mapa y retención de tarjetas estables
     let previousMapStatuses = {};
-    let pendingPickFlashSet = new Set();
-    let pickFlashTimeout = null;
+    let illuminatingPickSet = new Set();
+    let revealedPickSet = new Set();
+    let cardSignatureCache = {};
+    const pickIlluminationTimers = {};
 
-    function scheduleSmoothRemotePickTransition(incomingMaps) {
-      const newlyPickedNames = [];
+    function triggerPickIllumination(mapName) {
+      if (!mapName) return;
+      illuminatingPickSet.add(mapName);
+      revealedPickSet.delete(mapName);
+      renderVeto();
+
+      if (pickIlluminationTimers[mapName]) {
+        clearTimeout(pickIlluminationTimers[mapName]);
+      }
+
+      pickIlluminationTimers[mapName] = setTimeout(() => {
+        illuminatingPickSet.delete(mapName);
+        renderVeto();
+        requestAnimationFrame(() => {
+          revealedPickSet.add(mapName);
+          const wrap = document.querySelector(`.map-card[data-map-name="${mapName}"] .picked-reveal-wrap`);
+          if (wrap) wrap.classList.add("revealed");
+        });
+      }, 650);
+    }
+
+    function detectNewlyPickedMaps(incomingMaps) {
       incomingMaps.forEach(m => {
         const prevStatus = previousMapStatuses[m.name];
         if (prevStatus === "AVAILABLE" && m.status === "PICKED" && m.by !== "DECIDER") {
-          newlyPickedNames.push(m.name);
+          triggerPickIllumination(m.name);
+        } else if (m.status === "PICKED" && !illuminatingPickSet.has(m.name)) {
+          revealedPickSet.add(m.name);
         }
       });
 
@@ -1092,15 +1207,6 @@
       incomingMaps.forEach(m => {
         previousMapStatuses[m.name] = m.status;
       });
-
-      if (!newlyPickedNames.length || state.role === "ADMIN") return;
-
-      newlyPickedNames.forEach(name => pendingPickFlashSet.add(name));
-      if (pickFlashTimeout) clearTimeout(pickFlashTimeout);
-      pickFlashTimeout = setTimeout(() => {
-        pendingPickFlashSet.clear();
-        renderVeto();
-      }, 420);
     }
 
     function shouldShowIntroForCurrentRole() {
@@ -1202,7 +1308,9 @@
 
       if (incomingSessionId && incomingSessionId !== lastSeenVetoSessionId) {
         previousMapStatuses = {};
-        pendingPickFlashSet.clear();
+        illuminatingPickSet.clear();
+        revealedPickSet.clear();
+        cardSignatureCache = {};
       }
 
       hasReceivedRemoteState = true;
@@ -1211,12 +1319,6 @@
       }
 
       const incomingMaps = Array.isArray(remote.maps) ? remote.maps : [];
-      if (hasReceivedRemoteState) {
-        scheduleSmoothRemotePickTransition(incomingMaps);
-      } else {
-        previousMapStatuses = {};
-        incomingMaps.forEach(m => { previousMapStatuses[m.name] = m.status; });
-      }
 
       state.teamA = remote.teamA || "Equipo A";
       state.teamB = remote.teamB || "Equipo B";
@@ -1240,6 +1342,8 @@
             champion: remote.bracket.champion || null
           }
         : { teamCount: 8, rounds: [], champion: null };
+
+      detectNewlyPickedMaps(incomingMaps);
 
       const teamAInp = document.getElementById("teamAInput");
       const teamBInp = document.getElementById("teamBInput");
@@ -1274,6 +1378,7 @@
 
     function applyRoleVisibility(role) {
       state.role = role;
+      cardSignatureCache = {};
       const isAdmin = role === "ADMIN";
       const isUrlPlayerLocked = lockedUrlRole === "A" || lockedUrlRole === "B";
 
@@ -1534,7 +1639,9 @@
       const newSessionId = Date.now();
       lastSeenVetoSessionId = newSessionId;
       previousMapStatuses = {};
-      pendingPickFlashSet.clear();
+      illuminatingPickSet.clear();
+      revealedPickSet.clear();
+      cardSignatureCache = {};
 
       state.teamA = document.getElementById("teamAInput").value.trim() || "Equipo A";
       state.teamB = document.getElementById("teamBInput").value.trim() || "Equipo B";
@@ -1715,6 +1822,8 @@
         finalMap.sideResult = "";
         finalMap.ctTeam = "";
         finalMap.ttTeam = "";
+        previousMapStatuses[finalMap.name] = "PICKED";
+        revealedPickSet.add(finalMap.name);
         renderVeto();
         runSideRoulette(finalMap.name, 4800);
       }
@@ -1742,9 +1851,12 @@
               m.sideResult = "";
               m.ctTeam = "";
               m.ttTeam = "";
+              previousMapStatuses[m.name] = "PICKED";
+              revealedPickSet.add(m.name);
             } else {
               m.status = "BANNED";
               m.by = "DESCARTADO";
+              previousMapStatuses[m.name] = "BANNED";
             }
           }
         });
@@ -1766,6 +1878,8 @@
       const mapObj = state.maps[index];
       if (!mapObj || mapObj.status !== "AVAILABLE") return;
 
+      const wasPick = step.action === "PICK";
+
       if (step.action === "BAN") {
         mapObj.status = "BANNED";
         mapObj.by = step.team;
@@ -1785,9 +1899,15 @@
 
       if (state.format === "BO1" && state.currentStepIndex >= state.steps.length) {
         finalizeBO1Map();
+        return;
+      }
+
+      pushStateToCloud();
+
+      if (wasPick) {
+        triggerPickIllumination(mapObj.name);
       } else {
         renderVeto();
-        pushStateToCloud();
       }
     }
 
@@ -1810,7 +1930,9 @@
       pushStateToCloud();
 
       if (state.format === "BO3" && state.currentStepIndex >= state.steps.length && !getPendingSideMap()) {
-        rollBO3DeciderIfReady();
+        setTimeout(() => {
+          rollBO3DeciderIfReady();
+        }, 1150);
       }
     }
 
@@ -1847,22 +1969,175 @@
       const isCt = side === SIDE_CT;
       const soloCls = isCt ? "ct-solo" : "tt-solo";
       const tagCls = isCt ? "single-side-tag-ct" : "single-side-tag-tt";
-      // CT usa dos arma2.png (M4) en cruz simétrica; TT usa dos arma1.png (AK) en cruz simétrica
       const gunSrc = isCt ? "imagenes/arma2.png" : "imagenes/arma1.png";
       const gunFallbacks = isCt
         ? '["imagenes/Arma2.png","imagenes/ARMA2.png","imagenes/arma2.webp"]'
         : '["imagenes/Arma1.png","imagenes/ARMA1.png","imagenes/arma1.webp"]';
+      const leftGunAnimCls = isCt ? "m4-left-in" : "ak-left-in";
+      const rightGunAnimCls = isCt ? "m4-right-in" : "ak-right-in";
 
       return `
         <div class="single-side-overlay ${soloCls}">
+          <div class="side-sweep-fill"></div>
           <div class="single-side-border-grad"></div>
           <div class="crossed-weapons-bg">
-            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-right-up" />
-            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-left-up" />
+            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun ${leftGunAnimCls}" />
+            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun ${rightGunAnimCls}" />
             <span class="${tagCls}">${side}</span>
           </div>
         </div>
       `;
+    }
+
+    function buildMapCardSnapshot(m, idx, currentStep, pendingSideMap, allStepsDone) {
+      const isIlluminating = illuminatingPickSet.has(m.name);
+      const isHighlighted = state.highlightedMapIndex === idx;
+      const isWinnerBlink = state.winnerBlinkMapIndex === idx;
+      const canClickMap = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
+        (state.role === "ADMIN" || state.role === currentStep.team);
+      const isPickStep = Boolean(canClickMap && currentStep && currentStep.action === "PICK");
+      const isBanStep = Boolean(canClickMap && currentStep && currentStep.action === "BAN");
+
+      let badgeClass = "badge-avail";
+      let badgeLabel = "Disponible";
+      let cardClass = "map-card";
+      if (idx === 4) cardClass += " center-fifth";
+
+      let crackHtml = "";
+
+      if (isIlluminating) {
+        cardClass += " pick-illumination";
+        badgeClass = "badge-picked";
+        badgeLabel = "Mapa elegido";
+      } else if (isWinnerBlink) {
+        cardClass += " roulette-winner-blink";
+        badgeClass = "badge-roulette";
+        badgeLabel = "Elegido";
+      } else if (isHighlighted) {
+        cardClass += " roulette-active";
+        badgeClass = "badge-roulette";
+        badgeLabel = "Sorteando...";
+      } else if (m.status === "BANNED") {
+        badgeClass = "badge-banned";
+        badgeLabel = m.by === "DESCARTADO" ? "Descartado" : `Vetado (${getTeamName(m.by)})`;
+        cardClass += " banned";
+        crackHtml = CRACK_SVG;
+      } else if (m.status === "PICKED") {
+        badgeClass = "badge-picked";
+        badgeLabel = m.by === "DECIDER" ? `Decider (Mapa ${m.order})` : `Pick ${m.order}: ${getTeamName(m.by)}`;
+        cardClass += " picked";
+      }
+
+      if (canClickMap) {
+        cardClass += " clickable";
+        if (isPickStep) cardClass += " pickable";
+        if (isBanStep) cardClass += " banable";
+      }
+
+      let overlayHtml = "";
+      let middleHtml = "";
+      let footerHtml = "";
+
+      if (isIlluminating) {
+        footerHtml = `<div class="action-word">Elegido</div>`;
+      } else if (m.status === "PICKED") {
+        const resolved = getResolvedTeamsForMap(m);
+        const viewerSide = getSideForCurrentViewer(resolved);
+        const isRollingThisMap = state.rollingMapName === m.name;
+
+        if (resolved && viewerSide) {
+          overlayHtml = buildSingleSideCardHtml(viewerSide);
+        } else if (resolved) {
+          middleHtml = `
+            <div class="side-final-center">
+              <div class="side-final-row">
+                <span class="side-final-tag-tt">${SIDE_TT}</span>
+                <span class="side-final-team">${escapeHtml(resolved.ttTeam)}</span>
+              </div>
+              <div class="side-final-row">
+                <span class="side-final-tag-ct">${SIDE_CT}</span>
+                <span class="side-final-team">${escapeHtml(resolved.ctTeam)}</span>
+              </div>
+            </div>
+          `;
+        } else if (m.sideChooser === "RANDOM") {
+          const activeCubeSide = isRollingThisMap && state.highlightedSide ? state.highlightedSide : SIDE_CT;
+          const cubeSideCls = activeCubeSide === SIDE_CT ? "is-ct" : "is-tt";
+          const animCls = isRollingThisMap && state.cubeTickCount > 0 ? "tuc-step" : "";
+          const cubeKey = isRollingThisMap ? `${m.name}-tick-${state.cubeTickCount}` : `${m.name}-idle`;
+
+          overlayHtml = `
+            <div class="cube-roll-overlay">
+              <div key="${cubeKey}" class="side-cube ${cubeSideCls} ${animCls}">${activeCubeSide}</div>
+            </div>
+          `;
+          footerHtml = `<div class="side-choose-footer">Sorteando lado...</div>`;
+        } else {
+          const chooserName = getTeamName(m.sideChooser);
+          const canChooseSide = !state.isRolling && (state.role === "ADMIN" || state.role === m.sideChooser);
+
+          if (canChooseSide) {
+            overlayHtml = `
+              <div class="side-split-overlay">
+                <div class="side-half ct-half interactive" onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')">
+                  <span class="side-label-ct">${SIDE_CT}</span>
+                </div>
+                <div class="side-half tt-half interactive" onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">
+                  <span class="side-label-tt">${SIDE_TT}</span>
+                </div>
+              </div>
+            `;
+            footerHtml = `<div class="side-choose-footer">Elige lado ${escapeHtml(chooserName)}</div>`;
+          } else {
+            footerHtml = `<div class="side-choose-footer">Esperando lado de ${escapeHtml(chooserName)}...</div>`;
+          }
+        }
+
+        const revealedCls = revealedPickSet.has(m.name) ? "revealed" : "";
+        const wrappedBody = `
+          <div class="picked-reveal-wrap ${revealedCls}">
+            ${middleHtml}
+            ${footerHtml}
+          </div>
+        `;
+        middleHtml = wrappedBody;
+        footerHtml = "";
+      } else {
+        const actionLabel = currentStep && currentStep.action === "PICK" ? "Pickear" : "Vetar";
+        footerHtml = `<div class="action-word ${canClickMap ? "" : "disabled-word"}">${actionLabel}</div>`;
+      }
+
+      const bgUrl = MAP_IMAGES[m.name] || "";
+      const bgStyle = bgUrl ? `style="background-image: url('${bgUrl}');"` : "";
+      const cardClickAttr = canClickMap ? `onclick="handleMapClick(${idx})"` : "";
+
+      const innerHtml = `
+        ${crackHtml}
+        ${overlayHtml}
+        <div class="map-top">
+          <div class="map-title">${m.name}</div>
+          <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+        </div>
+        ${middleHtml}
+        ${footerHtml}
+      `;
+
+      const isSettledMap = (m.status === "PICKED" && !isRollingThisMapForCard(m) && !isIlluminating) || (m.status === "BANNED" && !isHighlighted && !isWinnerBlink);
+      const signature = isSettledMap
+        ? `${state.role}|${cardClass}|${badgeLabel}|${m.sideResult}|${m.ctTeam}|${m.ttTeam}|${m.sideChooser}|${revealedPickSet.has(m.name)}`
+        : `${state.role}|${cardClass}|${badgeLabel}|${m.sideResult}|${m.ctTeam}|${m.ttTeam}|${m.sideChooser}|${state.highlightedSide}|${state.cubeTickCount}|${isIlluminating}|${revealedPickSet.has(m.name)}`;
+
+      return {
+        outerHtml: `<div class="${cardClass}" data-map-name="${escapeHtml(m.name)}" ${bgStyle} ${cardClickAttr}>${innerHtml}</div>`,
+        innerHtml,
+        cardClass,
+        cardClickAttr,
+        signature
+      };
+    }
+
+    function isRollingThisMapForCard(m) {
+      return Boolean(state.isRolling && state.rollingMapName === m.name);
     }
 
     function renderVeto() {
@@ -1906,130 +2181,43 @@
         banner.textContent = `Veto completado (${state.format}) — ${state.teamA} vs ${state.teamB}`;
       }
 
-      grid.innerHTML = "";
+      const existingCards = grid.querySelectorAll(".map-card");
+      const canPatchInPlace = existingCards.length === state.maps.length;
+
+      if (!canPatchInPlace) {
+        let fullHtml = "";
+        state.maps.forEach((m, idx) => {
+          const snap = buildMapCardSnapshot(m, idx, currentStep, pendingSideMap, allStepsDone);
+          cardSignatureCache[m.name] = snap.signature;
+          fullHtml += snap.outerHtml;
+        });
+        grid.innerHTML = fullHtml;
+        return;
+      }
+
       state.maps.forEach((m, idx) => {
-        const isFlashingPick = pendingPickFlashSet.has(m.name) && m.status === "PICKED";
-        const isHighlighted = state.highlightedMapIndex === idx;
-        const isWinnerBlink = state.winnerBlinkMapIndex === idx;
-        const canClickMap = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
-          (state.role === "ADMIN" || state.role === currentStep.team);
-        const isPickStep = Boolean(canClickMap && currentStep && currentStep.action === "PICK");
-        const isBanStep = Boolean(canClickMap && currentStep && currentStep.action === "BAN");
-
-        let badgeClass = "badge-avail";
-        let badgeLabel = "Disponible";
-        let cardClass = "map-card";
-        if (idx === 4) cardClass += " center-fifth";
-
-        let crackHtml = "";
-
-        if (isFlashingPick) {
-          cardClass += " remote-pick-flash";
-          badgeClass = "badge-picked";
-          badgeLabel = `Pick ${m.order}: ${getTeamName(m.by)}`;
-        } else if (isWinnerBlink) {
-          cardClass += " roulette-winner-blink";
-          badgeClass = "badge-roulette";
-          badgeLabel = "Elegido";
-        } else if (isHighlighted) {
-          cardClass += " roulette-active";
-          badgeClass = "badge-roulette";
-          badgeLabel = "Sorteando...";
-        } else if (m.status === "BANNED") {
-          badgeClass = "badge-banned";
-          badgeLabel = m.by === "DESCARTADO" ? "Descartado" : `Vetado (${getTeamName(m.by)})`;
-          cardClass += " banned";
-          crackHtml = CRACK_SVG;
-        } else if (m.status === "PICKED") {
-          badgeClass = "badge-picked";
-          badgeLabel = m.by === "DECIDER" ? `Decider (Mapa ${m.order})` : `Pick ${m.order}: ${getTeamName(m.by)}`;
-          cardClass += " picked";
+        const cardEl = existingCards[idx];
+        const snap = buildMapCardSnapshot(m, idx, currentStep, pendingSideMap, allStepsDone);
+        if (cardSignatureCache[m.name] === snap.signature) {
+          return;
         }
-
-        if (canClickMap) {
-          cardClass += " clickable";
-          if (isPickStep) cardClass += " pickable";
-          if (isBanStep) cardClass += " banable";
-        }
-
-        let overlayHtml = "";
-        let middleHtml = "";
-        let footerHtml = "";
-
-        if (m.status === "PICKED" && !isFlashingPick) {
-          const resolved = getResolvedTeamsForMap(m);
-          const viewerSide = getSideForCurrentViewer(resolved);
-
-          if (resolved && viewerSide) {
-            overlayHtml = buildSingleSideCardHtml(viewerSide);
-          } else if (resolved) {
-            middleHtml = `
-              <div class="side-final-center">
-                <div class="side-final-row">
-                  <span class="side-final-tag-tt">${SIDE_TT}</span>
-                  <span class="side-final-team">${escapeHtml(resolved.ttTeam)}</span>
-                </div>
-                <div class="side-final-row">
-                  <span class="side-final-tag-ct">${SIDE_CT}</span>
-                  <span class="side-final-team">${escapeHtml(resolved.ctTeam)}</span>
-                </div>
-              </div>
-            `;
-          } else if (m.sideChooser === "RANDOM") {
-            const rollingThisMap = state.rollingMapName === m.name;
-            const activeCubeSide = rollingThisMap && state.highlightedSide ? state.highlightedSide : SIDE_CT;
-            const cubeSideCls = activeCubeSide === SIDE_CT ? "is-ct" : "is-tt";
-            const animCls = rollingThisMap && state.cubeTickCount > 0 ? "tuc-step" : "";
-            const cubeKey = rollingThisMap ? `${m.name}-tick-${state.cubeTickCount}` : `${m.name}-idle`;
-
-            overlayHtml = `
-              <div class="cube-roll-overlay">
-                <div key="${cubeKey}" class="side-cube ${cubeSideCls} ${animCls}">${activeCubeSide}</div>
-              </div>
-            `;
-            footerHtml = `<div class="side-choose-footer">Sorteando lado...</div>`;
+        cardSignatureCache[m.name] = snap.signature;
+        cardEl.className = snap.cardClass;
+        if (canClickMapAttrChanged(cardEl, snap.cardClickAttr)) {
+          if (snap.cardClickAttr) {
+            cardEl.setAttribute("onclick", `handleMapClick(${idx})`);
           } else {
-            const chooserName = getTeamName(m.sideChooser);
-            const canChooseSide = !state.isRolling && (state.role === "ADMIN" || state.role === m.sideChooser);
-
-            if (canChooseSide) {
-              overlayHtml = `
-                <div class="side-split-overlay">
-                  <div class="side-half ct-half interactive" onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')">
-                    <span class="side-label-ct">${SIDE_CT}</span>
-                  </div>
-                  <div class="side-half tt-half interactive" onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">
-                    <span class="side-label-tt">${SIDE_TT}</span>
-                  </div>
-                </div>
-              `;
-              footerHtml = `<div class="side-choose-footer">Elige lado ${escapeHtml(chooserName)}</div>`;
-            } else {
-              footerHtml = `<div class="side-choose-footer">Esperando lado de ${escapeHtml(chooserName)}...</div>`;
-            }
+            cardEl.removeAttribute("onclick");
           }
-        } else {
-          const actionLabel = currentStep && currentStep.action === "PICK" ? "Pickear" : "Vetar";
-          footerHtml = `<div class="action-word ${canClickMap ? "" : "disabled-word"}">${actionLabel}</div>`;
         }
-
-        const bgUrl = MAP_IMAGES[m.name] || "";
-        const bgStyle = bgUrl ? `style="background-image: url('${bgUrl}');"` : "";
-        const cardClickAttr = canClickMap ? `onclick="handleMapClick(${idx})"` : "";
-
-        grid.innerHTML += `
-          <div class="${cardClass}" ${bgStyle} ${cardClickAttr}>
-            ${crackHtml}
-            ${overlayHtml}
-            <div class="map-top">
-              <div class="map-title">${m.name}</div>
-              <span class="status-badge ${badgeClass}">${badgeLabel}</span>
-            </div>
-            ${middleHtml}
-            ${footerHtml}
-          </div>
-        `;
+        cardEl.innerHTML = snap.innerHtml;
       });
+    }
+
+    function canClickMapAttrChanged(cardEl, newClickAttr) {
+      const currentAttr = cardEl.getAttribute("onclick") || "";
+      const desiredAttr = newClickAttr ? newClickAttr.replace(/^onclick="/, "").replace(/"$/, "") : "";
+      return currentAttr !== desiredAttr;
     }
 
     rebuildTeamInputs(false);
