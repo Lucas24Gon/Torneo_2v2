@@ -22,7 +22,6 @@
       overflow-x: hidden;
     }
 
-    /* Logo de fondo cubriendo toda la pantalla con desenfoque suave */
     body::before {
       content: "";
       position: fixed;
@@ -44,8 +43,41 @@
       margin: 0 auto;
     }
 
-    h1 { color: #f3e8ff; text-shadow: 0 2px 14px rgba(168, 85, 247, 0.35); }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #f3e8ff;
+      text-shadow: 0 2px 14px rgba(168, 85, 247, 0.35);
+    }
     h2, h3 { margin-top: 0; color: #f3e8ff; }
+
+    .sync-pill {
+      font-size: 12px;
+      font-weight: bold;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(24, 13, 40, 0.9);
+      border: 1px solid #6b21a8;
+      color: #d8b4fe;
+    }
+    .sync-pill.online {
+      border-color: #22c55e;
+      color: #86efac;
+      background: rgba(6, 78, 59, 0.45);
+    }
+    .sync-pill.error {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.55);
+    }
 
     .top-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
     button {
@@ -320,12 +352,21 @@
       font-weight: bold;
       color: #f3e8ff;
     }
+    .waiting-card {
+      text-align: center;
+      padding: 26px 18px;
+      color: #e9d5ff;
+      font-size: 15px;
+    }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Torneo 2v2 Counter-Strike — Veto de Mapas</h1>
+    <div class="header-row">
+      <h1>Torneo 2v2 Counter-Strike — Veto de Mapas</h1>
+      <span id="syncStatus" class="sync-pill">Conectando...</span>
+    </div>
 
     <!-- Solo visible en Vista Admin (?rol=ADMIN o sin parámetro) -->
     <div id="adminTopBar" class="top-bar">
@@ -401,6 +442,11 @@
       </div>
     </div>
 
+    <!-- Mensaje para los jugadores cuando el Admin todavía no inició el veto -->
+    <div id="playerWaitingBox" class="card waiting-card hidden">
+      Esperando a que el administrador inicie el sorteo de mapas...
+    </div>
+
     <!-- Área de Veto: visible para todos cuando hay veto activo -->
     <div id="vetoArea" class="card hidden">
       <div id="turnBanner" class="turn-banner"></div>
@@ -408,7 +454,26 @@
     </div>
   </div>
 
+  <!-- Firebase SDK (Compat para funcionar directo en HTML estático) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAeKnImTNnkFkCC__MPixWwT4WcTtmnOg4",
+      authDomain: "torneo-2v2-b949a.firebaseapp.com",
+      databaseURL: "https://torneo-2v2-b949a-default-rtdb.firebaseio.com",
+      projectId: "torneo-2v2-b949a",
+      storageBucket: "torneo-2v2-b949a.firebasestorage.app",
+      messagingSenderId: "916548947969",
+      appId: "1:916548947969:web:acbb70e7104d7afc72b000",
+      measurementId: "G-0VMN3GRR19"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const stateRef = db.ref("torneo/estado");
+
     const POOL_MAPS = ["Inferno", "Nuke", "Vertigo", "Cobblestone", "Overpass"];
 
     const MAP_IMAGES = {
@@ -440,6 +505,99 @@
       }
     };
 
+    let hasReceivedRemoteState = false;
+
+    function pushStateToCloud() {
+      const payload = {
+        teamA: state.teamA,
+        teamB: state.teamB,
+        starter: state.starter,
+        format: state.format,
+        steps: state.steps,
+        currentStepIndex: state.currentStepIndex,
+        maps: state.maps,
+        deciderRolled: state.deciderRolled,
+        isRolling: state.isRolling,
+        highlightedMapIndex: state.highlightedMapIndex,
+        rollingMapName: state.rollingMapName,
+        highlightedSide: state.highlightedSide,
+        bracket: state.bracket,
+        updatedAt: Date.now()
+      };
+
+      stateRef.set(payload).catch(err => {
+        console.error("Error guardando en Firebase:", err);
+        setSyncBadge("error", "Error de conexión Firebase");
+      });
+    }
+
+    function setSyncBadge(status, text) {
+      const el = document.getElementById("syncStatus");
+      if (!el) return;
+      el.className = `sync-pill ${status}`;
+      el.textContent = text;
+    }
+
+    db.ref(".info/connected").on("value", snap => {
+      if (snap.val() === true) {
+        setSyncBadge("online", "Sincronizado en vivo");
+      } else {
+        setSyncBadge("", "Reconectando...");
+      }
+    });
+
+    stateRef.on("value", snapshot => {
+      const remote = snapshot.val();
+      if (!remote) {
+        if (!hasReceivedRemoteState && state.role === "ADMIN") {
+          hasReceivedRemoteState = true;
+          rebuildTeamInputs(false);
+          pushStateToCloud();
+        }
+        return;
+      }
+
+      hasReceivedRemoteState = true;
+      state.teamA = remote.teamA || "Equipo A";
+      state.teamB = remote.teamB || "Equipo B";
+      state.starter = remote.starter || "A";
+      state.format = remote.format || "BO1";
+      state.steps = Array.isArray(remote.steps) ? remote.steps : [];
+      state.currentStepIndex = typeof remote.currentStepIndex === "number" ? remote.currentStepIndex : 0;
+      state.maps = Array.isArray(remote.maps) ? remote.maps : [];
+      state.deciderRolled = Boolean(remote.deciderRolled);
+      state.isRolling = Boolean(remote.isRolling);
+      state.highlightedMapIndex = typeof remote.highlightedMapIndex === "number" ? remote.highlightedMapIndex : null;
+      state.rollingMapName = remote.rollingMapName || null;
+      state.highlightedSide = remote.highlightedSide || null;
+      state.bracket = remote.bracket && Array.isArray(remote.bracket.rounds)
+        ? {
+            teamCount: remote.bracket.teamCount || 8,
+            rounds: remote.bracket.rounds,
+            champion: remote.bracket.champion || null
+          }
+        : { teamCount: 8, rounds: [], champion: null };
+
+      const teamAInp = document.getElementById("teamAInput");
+      const teamBInp = document.getElementById("teamBInput");
+      const formatSel = document.getElementById("formatSelect");
+      if (teamAInp && document.activeElement !== teamAInp) teamAInp.value = state.teamA;
+      if (teamBInp && document.activeElement !== teamBInp) teamBInp.value = state.teamB;
+      if (formatSel && document.activeElement !== formatSel) formatSel.value = state.format;
+
+      const countSel = document.getElementById("bracketTeamCountSelect");
+      if (countSel && String(countSel.value) !== String(state.bracket.teamCount)) {
+        countSel.value = String(state.bracket.teamCount);
+        rebuildTeamInputs(false);
+      }
+
+      renderBracket();
+      renderVeto();
+    }, err => {
+      console.error("Error leyendo Firebase:", err);
+      setSyncBadge("error", "Revisar reglas de Realtime Database");
+    });
+
     function getLockedRoleFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const rol = (params.get("rol") || "").toUpperCase();
@@ -469,7 +627,6 @@
     }
 
     function setRole(role) {
-      // Si la URL fuerza ?rol=A o ?rol=B, no permite cambiar desde botones
       const urlRole = new URLSearchParams(window.location.search).get("rol");
       if (urlRole && (urlRole.toUpperCase() === "A" || urlRole.toUpperCase() === "B")) {
         applyRoleVisibility(urlRole.toUpperCase());
@@ -491,7 +648,7 @@
     }
 
     /* ==================== LÓGICA DEL CUADRO DEL TORNEO ==================== */
-    function rebuildTeamInputs() {
+    function rebuildTeamInputs(shouldGenerate = true) {
       const count = parseInt(document.getElementById("bracketTeamCountSelect").value, 10) || 8;
       const container = document.getElementById("teamInputsContainer");
       const currentValues = Array.from(container.querySelectorAll("input")).map(inp => inp.value);
@@ -507,7 +664,9 @@
         `;
       }
 
-      generateBracket();
+      if (shouldGenerate) {
+        generateBracket();
+      }
     }
 
     function fillDefaultTeamNames() {
@@ -556,9 +715,9 @@
         for (let m = 0; m < matchesInRound; m++) {
           roundMatches.push({
             id: `r${r}-m${m}`,
-            team1: r === 0 ? teams[m * 2] : null,
-            team2: r === 0 ? teams[m * 2 + 1] : null,
-            winner: null
+            team1: r === 0 ? teams[m * 2] : "",
+            team2: r === 0 ? teams[m * 2 + 1] : "",
+            winner: ""
           });
         }
         rounds.push(roundMatches);
@@ -567,17 +726,18 @@
       state.bracket = {
         teamCount: count,
         rounds,
-        champion: null
+        champion: ""
       };
 
       renderBracket();
+      pushStateToCloud();
     }
 
     function clearDownstreamFrom(roundIndex, matchIndex) {
       const rounds = state.bracket.rounds;
       const nextRoundIdx = roundIndex + 1;
       if (nextRoundIdx >= rounds.length) {
-        state.bracket.champion = null;
+        state.bracket.champion = "";
         return;
       }
       const nextMatchIdx = Math.floor(matchIndex / 2);
@@ -585,11 +745,11 @@
       const nextMatch = rounds[nextRoundIdx][nextMatchIdx];
 
       if (nextMatch.winner) {
-        nextMatch.winner = null;
+        nextMatch.winner = "";
         clearDownstreamFrom(nextRoundIdx, nextMatchIdx);
       }
-      nextMatch[slotKey] = null;
-      state.bracket.champion = null;
+      nextMatch[slotKey] = "";
+      state.bracket.champion = "";
     }
 
     function advanceWinner(roundIndex, matchIndex, winnerTeam) {
@@ -613,6 +773,7 @@
       }
 
       renderBracket();
+      pushStateToCloud();
     }
 
     function loadMatchIntoVeto(roundIndex, matchIndex) {
@@ -624,6 +785,7 @@
       state.teamA = match.team1;
       state.teamB = match.team2;
       renderVeto();
+      pushStateToCloud();
     }
 
     function renderBracket() {
@@ -646,8 +808,8 @@
           const canPlayVeto = Boolean(match.team1 && match.team2);
           const slotsDisabled = !match.team1 || !match.team2;
 
-          const t1Class = match.winner === match.team1 ? "slot-btn winner" : (match.winner && match.winner !== match.team1 ? "slot-btn loser" : "slot-btn");
-          const t2Class = match.winner === match.team2 ? "slot-btn winner" : (match.winner && match.winner !== match.team2 ? "slot-btn loser" : "slot-btn");
+          const t1Class = match.winner === match.team1 && match.team1 ? "slot-btn winner" : (match.winner && match.winner !== match.team1 ? "slot-btn loser" : "slot-btn");
+          const t2Class = match.winner === match.team2 && match.team2 ? "slot-btn winner" : (match.winner && match.winner !== match.team2 ? "slot-btn loser" : "slot-btn");
 
           html += `
             <div class="match-box">
@@ -659,11 +821,11 @@
               </div>
               <button class="${t1Class}" type="button" ${slotsDisabled ? "disabled" : ""} onclick="advanceWinner(${rIdx}, ${mIdx}, '${escapeHtml(match.team1 || "")}')">
                 <span>${escapeHtml(match.team1 || "Por definir")}</span>
-                ${match.winner === match.team1 ? `<span class="winner-tag">Ganó</span>` : ""}
+                ${match.winner === match.team1 && match.team1 ? `<span class="winner-tag">Ganó</span>` : ""}
               </button>
               <button class="${t2Class}" type="button" ${slotsDisabled ? "disabled" : ""} onclick="advanceWinner(${rIdx}, ${mIdx}, '${escapeHtml(match.team2 || "")}')">
                 <span>${escapeHtml(match.team2 || "Por definir")}</span>
-                ${match.winner === match.team2 ? `<span class="winner-tag">Ganó</span>` : ""}
+                ${match.winner === match.team2 && match.team2 ? `<span class="winner-tag">Ganó</span>` : ""}
               </button>
             </div>
           `;
@@ -708,10 +870,10 @@
       state.maps = POOL_MAPS.map(name => ({
         name,
         status: "AVAILABLE",
-        by: null,
-        order: null,
-        sideChooser: null,
-        sideResult: null
+        by: "",
+        order: 0,
+        sideChooser: "",
+        sideResult: ""
       }));
       state.steps = buildSteps(state.format, state.starter);
       state.currentStepIndex = 0;
@@ -721,8 +883,8 @@
       state.rollingMapName = null;
       state.highlightedSide = null;
 
-      document.getElementById("vetoArea").classList.remove("hidden");
       renderVeto();
+      pushStateToCloud();
     }
 
     function getPendingSideMap() {
@@ -732,6 +894,7 @@
     function runMapRoulette(candidateIndices, durationMs, onFinish) {
       state.isRolling = true;
       renderVeto();
+      pushStateToCloud();
 
       const startTime = Date.now();
       let stepCounter = 0;
@@ -742,6 +905,7 @@
         state.highlightedMapIndex = currentCandidateIdx;
         stepCounter++;
         renderVeto();
+        pushStateToCloud();
 
         if (elapsed >= durationMs) {
           const winnerIndex = randomChoice(candidateIndices);
@@ -753,7 +917,7 @@
         }
 
         const progress = elapsed / durationMs;
-        const delay = 110 + Math.pow(progress, 2) * 290;
+        const delay = 140 + Math.pow(progress, 2) * 300;
         setTimeout(tick, delay);
       }
 
@@ -767,6 +931,7 @@
       state.isRolling = true;
       state.rollingMapName = mapName;
       renderVeto();
+      pushStateToCloud();
 
       const sides = ["CT", "T"];
       const startTime = Date.now();
@@ -777,6 +942,7 @@
         state.highlightedSide = sides[stepCounter % sides.length];
         stepCounter++;
         renderVeto();
+        pushStateToCloud();
 
         if (elapsed >= durationMs) {
           const winnerSide = randomChoice(sides);
@@ -786,11 +952,12 @@
           state.isRolling = false;
           state.rollingMapName = null;
           renderVeto();
+          pushStateToCloud();
           return;
         }
 
         const progress = elapsed / durationMs;
-        const delay = 110 + Math.pow(progress, 2) * 260;
+        const delay = 140 + Math.pow(progress, 2) * 260;
         setTimeout(tick, delay);
       }
 
@@ -810,7 +977,7 @@
         finalMap.by = "DECIDER";
         finalMap.order = 1;
         finalMap.sideChooser = "RANDOM";
-        finalMap.sideResult = null;
+        finalMap.sideResult = "";
         renderVeto();
         runSideRoulette(finalMap.name, 3500);
       }
@@ -835,7 +1002,7 @@
               m.by = "DECIDER";
               m.order = 3;
               m.sideChooser = "RANDOM";
-              m.sideResult = null;
+              m.sideResult = "";
             } else {
               m.status = "BANNED";
               m.by = "DESCARTADO";
@@ -868,7 +1035,7 @@
         mapObj.by = step.team;
         mapObj.order = pickedCount + 1;
         mapObj.sideChooser = getOtherTeam(step.team);
-        mapObj.sideResult = null;
+        mapObj.sideResult = "";
       }
 
       state.currentStepIndex++;
@@ -877,6 +1044,7 @@
         finalizeBO1Map();
       } else {
         renderVeto();
+        pushStateToCloud();
       }
     }
 
@@ -893,6 +1061,7 @@
 
       mapObj.sideResult = `${chooserName}: ${chosenSide} | ${otherName}: ${otherSide}`;
       renderVeto();
+      pushStateToCloud();
 
       if (state.format === "BO3" && state.currentStepIndex >= state.steps.length && !getPendingSideMap()) {
         rollBO3DeciderIfReady();
@@ -903,9 +1072,14 @@
       const startBtn = document.getElementById("btnStartVeto");
       if (startBtn) startBtn.disabled = state.isRolling;
 
-      if (state.maps.length === 0) return;
+      const hasActiveVeto = state.maps && state.maps.length > 0;
+      const isAdmin = state.role === "ADMIN";
 
-      document.getElementById("vetoArea").classList.remove("hidden");
+      document.getElementById("vetoArea").classList.toggle("hidden", !hasActiveVeto);
+      document.getElementById("playerWaitingBox").classList.toggle("hidden", isAdmin || hasActiveVeto);
+
+      if (!hasActiveVeto) return;
+
       const banner = document.getElementById("turnBanner");
       const grid = document.getElementById("mapsGrid");
 
@@ -1007,7 +1181,7 @@
       });
     }
 
-    rebuildTeamInputs();
+    rebuildTeamInputs(false);
     applyRoleVisibility(getLockedRoleFromUrl());
   </script>
 </body>
