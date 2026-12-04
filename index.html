@@ -36,7 +36,7 @@
       z-index: 0;
     }
 
-    /* Transición a pantalla completa al comenzar un nuevo veto */
+    /* Transición a pantalla completa al comenzar un nuevo veto (solo A / B) */
     .veto-intro-overlay {
       position: fixed;
       inset: 0;
@@ -45,7 +45,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: 16px;
       background: radial-gradient(circle at center, rgba(46, 16, 101, 0.94) 0%, rgba(13, 7, 24, 0.98) 72%);
       backdrop-filter: blur(6px);
       opacity: 0;
@@ -69,10 +69,10 @@
       animation: logoPopIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .intro-weapons-x {
+    .intro-weapons-row {
       position: relative;
-      width: min(320px, 74vw);
-      height: 112px;
+      width: min(440px, 90vw);
+      height: 110px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -80,17 +80,19 @@
 
     .intro-weapon {
       position: absolute;
-      width: min(175px, 44vw);
+      width: min(175px, 40vw);
       max-height: 82px;
       object-fit: contain;
+      color: #f3e8ff;
+      font-size: 12px;
       filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
       opacity: 0;
     }
     .veto-intro-overlay.active .intro-weapon-ak {
-      animation: weaponSpinToXLeft 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+      animation: weaponSpinLeft 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
     }
     .veto-intro-overlay.active .intro-weapon-m4 {
-      animation: weaponSpinToXRight 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+      animation: weaponSpinRight 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
     }
 
     .intro-sub {
@@ -111,31 +113,31 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    @keyframes weaponSpinToXLeft {
+    @keyframes weaponSpinLeft {
       0% {
         opacity: 0;
-        transform: translateX(-70px) rotate(-200deg) scale(0.65);
+        transform: translateX(0) rotate(-180deg) scale(0.65);
       }
       65% {
         opacity: 1;
       }
       100% {
         opacity: 1;
-        transform: translateX(0) rotate(-32deg) scale(1);
+        transform: translateX(-86px) rotate(-18deg) scale(1);
       }
     }
 
-    @keyframes weaponSpinToXRight {
+    @keyframes weaponSpinRight {
       0% {
         opacity: 0;
-        transform: translateX(70px) rotate(200deg) scale(0.65);
+        transform: translateX(0) rotate(180deg) scale(0.65);
       }
       65% {
         opacity: 1;
       }
       100% {
         opacity: 1;
-        transform: translateX(0) rotate(32deg) scale(1);
+        transform: translateX(86px) rotate(18deg) scale(1);
       }
     }
 
@@ -217,6 +219,16 @@
       }
       h1 {
         font-size: 20px;
+      }
+      @keyframes weaponSpinLeft {
+        0% { opacity: 0; transform: translateX(0) rotate(-180deg) scale(0.65); }
+        65% { opacity: 1; }
+        100% { opacity: 1; transform: translateX(-62px) rotate(-18deg) scale(1); }
+      }
+      @keyframes weaponSpinRight {
+        0% { opacity: 0; transform: translateX(0) rotate(180deg) scale(0.65); }
+        65% { opacity: 1; }
+        100% { opacity: 1; transform: translateX(62px) rotate(18deg) scale(1); }
       }
     }
 
@@ -654,12 +666,26 @@
   </style>
 </head>
 <body>
-  <!-- Animación a pantalla completa al iniciar un nuevo veto -->
+  <!-- Animación a pantalla completa al iniciar un nuevo veto (solo visible en ?rol=A y ?rol=B) -->
   <div id="vetoIntroOverlay" class="veto-intro-overlay" aria-hidden="true">
     <img id="introLogoImg" src="imagenes/logoTrinova.png" alt="Logo Trinova" class="intro-logo" />
-    <div class="intro-weapons-x">
-      <img id="introWeaponAk" src="imagenes/arma1.png" alt="AK" class="intro-weapon intro-weapon-ak" />
-      <img id="introWeaponM4" src="imagenes/arma2.png" alt="M4" class="intro-weapon intro-weapon-m4" />
+    <div class="intro-weapons-row">
+      <img
+        id="introWeaponAk"
+        src="imagenes/arma1.png"
+        alt=""
+        data-fallbacks='["imagenes/Arma1.png","imagenes/ARMA1.png","imagenes/arma1.webp","imagenes/Arma1.webp"]'
+        onerror="tryNextImageFallback(this)"
+        class="intro-weapon intro-weapon-ak"
+      />
+      <img
+        id="introWeaponM4"
+        src="imagenes/arma2.png"
+        alt=""
+        data-fallbacks='["imagenes/Arma2.png","imagenes/ARMA2.png","imagenes/arma2.webp","imagenes/Arma2.webp"]'
+        onerror="tryNextImageFallback(this)"
+        class="intro-weapon intro-weapon-m4"
+      />
     </div>
     <div class="intro-sub">Comenzando veto de mapas</div>
   </div>
@@ -763,6 +789,21 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
+    function tryNextImageFallback(imgEl) {
+      try {
+        const list = JSON.parse(imgEl.getAttribute("data-fallbacks") || "[]");
+        const idx = parseInt(imgEl.getAttribute("data-fb-idx") || "0", 10);
+        if (idx < list.length) {
+          imgEl.setAttribute("data-fb-idx", String(idx + 1));
+          imgEl.src = list[idx];
+        } else {
+          imgEl.style.display = "none";
+        }
+      } catch (e) {
+        imgEl.style.display = "none";
+      }
+    }
+
     const firebaseConfig = {
       apiKey: "AIzaSyAeKnImTNnkFkCC__MPixWwT4WcTtmnOg4",
       authDomain: "torneo-2v2-b949a.firebaseapp.com",
@@ -829,7 +870,27 @@
     let introHideTimeout = null;
     let activeRollToken = 0;
 
+    function shouldShowIntroForCurrentRole() {
+      return state.role === "A" || state.role === "B";
+    }
+
+    function hideIntroImmediately() {
+      const overlay = document.getElementById("vetoIntroOverlay");
+      if (introHideTimeout) {
+        clearTimeout(introHideTimeout);
+        introHideTimeout = null;
+      }
+      if (overlay) {
+        overlay.classList.remove("active");
+      }
+    }
+
     function playVetoIntroAnimation() {
+      if (!shouldShowIntroForCurrentRole()) {
+        hideIntroImmediately();
+        return;
+      }
+
       const overlay = document.getElementById("vetoIntroOverlay");
       if (!overlay) return;
 
@@ -948,7 +1009,7 @@
       renderBracket();
       renderVeto();
 
-      if (shouldPlayIntro) {
+      if (shouldPlayIntro && shouldShowIntroForCurrentRole()) {
         playVetoIntroAnimation();
       }
     }, err => {
@@ -966,6 +1027,10 @@
     function applyRoleVisibility(role) {
       state.role = role;
       const isAdmin = role === "ADMIN";
+
+      if (isAdmin) {
+        hideIntroImmediately();
+      }
 
       document.getElementById("adminTopBar").classList.toggle("hidden", !isAdmin);
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
@@ -1246,7 +1311,11 @@
       state.vetoSessionId = newSessionId;
 
       renderVeto();
-      playVetoIntroAnimation();
+      if (shouldShowIntroForCurrentRole()) {
+        playVetoIntroAnimation();
+      } else {
+        hideIntroImmediately();
+      }
       pushStateToCloud();
     }
 
@@ -1336,8 +1405,8 @@
       pushStateToCloud();
 
       const sides = [SIDE_CT, SIDE_TT];
-      const startTime = Date.now();
       let stepCounter = 0;
+      const startTime = Date.now();
 
       function tick() {
         if (myToken !== activeRollToken) return;
