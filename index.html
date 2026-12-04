@@ -287,7 +287,7 @@
       align-items: center;
       text-align: center;
       user-select: none;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, filter 0.25s ease;
+      transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, filter 0.35s ease;
     }
     .map-card.center-fifth {
       grid-column: 4 / span 2;
@@ -301,12 +301,23 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(12, 6, 22, 0.36) 0%, rgba(12, 6, 22, 0.78) 100%);
-      transition: background 0.25s ease;
+      transition: background 0.35s ease;
       z-index: 0;
     }
     .map-card > * {
       position: relative;
       z-index: 2;
+    }
+
+    /* Destello suave cuando el rival pickea un mapa antes de pasar a PICKED */
+    .map-card.remote-pick-flash {
+      border-color: #86efac;
+      transform: translateY(-2px) scale(1.025);
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.6);
+      filter: brightness(1.08);
+    }
+    .map-card.remote-pick-flash::before {
+      background: linear-gradient(180deg, rgba(10, 6, 20, 0.06) 0%, rgba(10, 6, 20, 0.2) 55%, rgba(10, 6, 20, 0.68) 100%);
     }
 
     .map-card.clickable {
@@ -408,10 +419,23 @@
     .map-card.picked {
       border-color: #22c55e;
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+      animation: pickedSmoothEnter 0.55s ease forwards;
     }
     .map-card.picked::before {
       background: linear-gradient(180deg, rgba(6, 78, 59, 0.32) 0%, rgba(10, 32, 24, 0.72) 100%);
     }
+
+    @keyframes pickedSmoothEnter {
+      0% {
+        opacity: 0.72;
+        transform: scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
     .status-badge {
       display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 999px;
       font-size: 11px; font-weight: bold; text-transform: uppercase;
@@ -501,7 +525,7 @@
       border-radius: 5px;
     }
 
-    /* Cubo giratorio 3D para sorteo de lado (tuc, tuc, tuc) */
+    /* Cubo giratorio 3D pausado para sorteo de lado (tuc, tuc, tuc) */
     .cube-roll-overlay {
       position: absolute;
       inset: 0;
@@ -509,13 +533,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 520px;
+      perspective: 540px;
       pointer-events: none;
       background: rgba(10, 6, 20, 0.35);
     }
     .side-cube {
-      width: 78px;
-      height: 78px;
+      width: 82px;
+      height: 82px;
       border-radius: 14px;
       display: flex;
       align-items: center;
@@ -525,35 +549,35 @@
       letter-spacing: 1px;
       -webkit-text-stroke: 1.4px #ffffff;
       paint-order: stroke fill;
-      border: 2px solid rgba(255, 255, 255, 0.8);
+      border: 2px solid rgba(255, 255, 255, 0.85);
     }
     .side-cube.is-ct {
       color: #2563eb;
-      background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.92), rgba(29, 78, 216, 0.95));
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 20px rgba(59, 130, 246, 0.75);
+      background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.94), rgba(29, 78, 216, 0.96));
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 22px rgba(59, 130, 246, 0.8);
     }
     .side-cube.is-tt {
       color: #f59e0b;
-      background: radial-gradient(circle at 30% 25%, rgba(253, 224, 71, 0.92), rgba(217, 119, 6, 0.95));
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 20px rgba(251, 191, 36, 0.75);
+      background: radial-gradient(circle at 30% 25%, rgba(253, 224, 71, 0.94), rgba(217, 119, 6, 0.96));
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75), 0 0 22px rgba(251, 191, 36, 0.8);
     }
     .side-cube.tuc-step {
-      animation: cubeTucSpin 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
+      animation: cubeTucSpinSlow 0.44s cubic-bezier(0.22, 1.25, 0.36, 1);
     }
 
-    @keyframes cubeTucSpin {
+    @keyframes cubeTucSpinSlow {
       0% {
-        transform: rotateY(-85deg) rotateX(18deg) scale(0.78);
+        transform: rotateY(-105deg) rotateX(16deg) scale(0.75);
       }
-      65% {
-        transform: rotateY(8deg) rotateX(-4deg) scale(1.1);
+      60% {
+        transform: rotateY(10deg) rotateX(-4deg) scale(1.12);
       }
       100% {
         transform: rotateY(0deg) rotateX(0deg) scale(1);
       }
     }
 
-    /* Degradé desde los bordes hacia el centro al asignarse el lado del jugador */
+    /* Degradé suave desde los bordes hacia el centro al asignarse el lado del jugador */
     .single-side-overlay {
       position: absolute;
       inset: 0;
@@ -562,39 +586,53 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
+      opacity: 0;
+      animation: sideRevealSmooth 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    @keyframes sideRevealSmooth {
+      0% {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
     .single-side-border-grad {
       position: absolute;
       inset: 0;
       opacity: 0;
-      transform: scale(1.24);
+      transform: scale(1.26);
       pointer-events: none;
     }
     .single-side-overlay.ct-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
         rgba(37, 99, 235, 0) 36%,
-        rgba(37, 99, 235, 0.34) 72%,
-        rgba(37, 99, 235, 0.88) 100%
+        rgba(37, 99, 235, 0.36) 72%,
+        rgba(37, 99, 235, 0.9) 100%
       );
-      box-shadow: inset 0 0 34px rgba(59, 130, 246, 0.85);
-      animation: edgeGradientInward 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: inset 0 0 36px rgba(59, 130, 246, 0.88);
+      animation: edgeGradientInward 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .single-side-overlay.tt-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
         rgba(245, 158, 11, 0) 36%,
-        rgba(245, 158, 11, 0.36) 72%,
-        rgba(245, 158, 11, 0.9) 100%
+        rgba(245, 158, 11, 0.38) 72%,
+        rgba(245, 158, 11, 0.92) 100%
       );
-      box-shadow: inset 0 0 34px rgba(251, 191, 36, 0.88);
-      animation: edgeGradientInward 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.9);
+      animation: edgeGradientInward 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes edgeGradientInward {
       0% {
         opacity: 0;
-        transform: scale(1.26);
+        transform: scale(1.28);
       }
       55% {
         opacity: 1;
@@ -605,11 +643,11 @@
       }
     }
 
-    /* Dos armas cruzadas en X detrás de la letra del lado */
+    /* Dos armas cruzadas en X simétrica detrás de la letra del lado */
     .crossed-weapons-bg {
       position: relative;
-      width: 118px;
-      height: 76px;
+      width: 126px;
+      height: 82px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -617,18 +655,20 @@
     }
     .crossed-gun {
       position: absolute;
-      width: 96px;
-      max-height: 46px;
+      width: 106px;
+      max-height: 52px;
       object-fit: contain;
-      opacity: 0.42;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+      opacity: 0.72;
+      filter: brightness(1.28) contrast(1.15) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.95));
       pointer-events: none;
     }
-    .crossed-gun.gun-a {
-      transform: rotate(-34deg);
+    /* Cañón hacia arriba a la derecha, culata abajo a la izquierda */
+    .crossed-gun.gun-right-up {
+      transform: rotate(-42deg);
     }
-    .crossed-gun.gun-b {
-      transform: rotate(34deg);
+    /* Cañón hacia arriba a la izquierda, culata abajo a la derecha (simetría opuesta) */
+    .crossed-gun.gun-left-up {
+      transform: scaleX(-1) rotate(-42deg);
     }
 
     .single-side-tag-ct,
@@ -640,7 +680,20 @@
       letter-spacing: 1.5px;
       -webkit-text-stroke: 1.6px #ffffff;
       paint-order: stroke fill;
+      animation: tagPopSmooth 0.85s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
     }
+
+    @keyframes tagPopSmooth {
+      0% {
+        opacity: 0;
+        transform: scale(0.78);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
     .single-side-tag-ct {
       color: #2563eb;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(59, 130, 246, 0.85);
@@ -1021,6 +1074,35 @@
     let introHideTimeout = null;
     let activeRollToken = 0;
 
+    // Para suavizar cuando el equipo rival pickea un mapa
+    let previousMapStatuses = {};
+    let pendingPickFlashSet = new Set();
+    let pickFlashTimeout = null;
+
+    function scheduleSmoothRemotePickTransition(incomingMaps) {
+      const newlyPickedNames = [];
+      incomingMaps.forEach(m => {
+        const prevStatus = previousMapStatuses[m.name];
+        if (prevStatus === "AVAILABLE" && m.status === "PICKED" && m.by !== "DECIDER") {
+          newlyPickedNames.push(m.name);
+        }
+      });
+
+      previousMapStatuses = {};
+      incomingMaps.forEach(m => {
+        previousMapStatuses[m.name] = m.status;
+      });
+
+      if (!newlyPickedNames.length || state.role === "ADMIN") return;
+
+      newlyPickedNames.forEach(name => pendingPickFlashSet.add(name));
+      if (pickFlashTimeout) clearTimeout(pickFlashTimeout);
+      pickFlashTimeout = setTimeout(() => {
+        pendingPickFlashSet.clear();
+        renderVeto();
+      }, 420);
+    }
+
     function shouldShowIntroForCurrentRole() {
       return state.role === "A" || state.role === "B";
     }
@@ -1118,9 +1200,22 @@
       const incomingSessionId = remote.vetoSessionId || null;
       const shouldPlayIntro = hasReceivedRemoteState && incomingSessionId && incomingSessionId !== lastSeenVetoSessionId;
 
+      if (incomingSessionId && incomingSessionId !== lastSeenVetoSessionId) {
+        previousMapStatuses = {};
+        pendingPickFlashSet.clear();
+      }
+
       hasReceivedRemoteState = true;
       if (incomingSessionId) {
         lastSeenVetoSessionId = incomingSessionId;
+      }
+
+      const incomingMaps = Array.isArray(remote.maps) ? remote.maps : [];
+      if (hasReceivedRemoteState) {
+        scheduleSmoothRemotePickTransition(incomingMaps);
+      } else {
+        previousMapStatuses = {};
+        incomingMaps.forEach(m => { previousMapStatuses[m.name] = m.status; });
       }
 
       state.teamA = remote.teamA || "Equipo A";
@@ -1129,7 +1224,7 @@
       state.format = remote.format || "BO1";
       state.steps = Array.isArray(remote.steps) ? remote.steps : [];
       state.currentStepIndex = typeof remote.currentStepIndex === "number" ? remote.currentStepIndex : 0;
-      state.maps = Array.isArray(remote.maps) ? remote.maps : [];
+      state.maps = incomingMaps;
       state.deciderRolled = Boolean(remote.deciderRolled);
       state.isRolling = Boolean(remote.isRolling);
       state.highlightedMapIndex = typeof remote.highlightedMapIndex === "number" ? remote.highlightedMapIndex : null;
@@ -1438,6 +1533,8 @@
       activeRollToken++;
       const newSessionId = Date.now();
       lastSeenVetoSessionId = newSessionId;
+      previousMapStatuses = {};
+      pendingPickFlashSet.clear();
 
       state.teamA = document.getElementById("teamAInput").value.trim() || "Equipo A";
       state.teamB = document.getElementById("teamBInput").value.trim() || "Equipo B";
@@ -1544,7 +1641,7 @@
       tick();
     }
 
-    function runSideRoulette(mapName, durationMs) {
+    function runSideRoulette(mapName, durationMs = 4800) {
       const getTarget = () => state.maps.find(m => m.name === mapName);
       if (!getTarget()) return;
 
@@ -1595,11 +1692,11 @@
         pushStateToCloud();
 
         const progress = elapsed / durationMs;
-        const delay = 220 + Math.pow(progress, 2) * 240;
+        const delay = 460 + Math.pow(progress, 1.8) * 360;
         setTimeout(tick, delay);
       }
 
-      setTimeout(tick, 220);
+      setTimeout(tick, 460);
     }
 
     function finalizeBO1Map() {
@@ -1619,7 +1716,7 @@
         finalMap.ctTeam = "";
         finalMap.ttTeam = "";
         renderVeto();
-        runSideRoulette(finalMap.name, 3500);
+        runSideRoulette(finalMap.name, 4800);
       }
     }
 
@@ -1656,7 +1753,7 @@
 
         const deciderMap = state.maps[deciderIndex];
         renderVeto();
-        runSideRoulette(deciderMap.name, 3500);
+        runSideRoulette(deciderMap.name, 4800);
       });
     }
 
@@ -1683,6 +1780,7 @@
         mapObj.ttTeam = "";
       }
 
+      previousMapStatuses[mapObj.name] = mapObj.status;
       state.currentStepIndex++;
 
       if (state.format === "BO1" && state.currentStepIndex >= state.steps.length) {
@@ -1749,7 +1847,7 @@
       const isCt = side === SIDE_CT;
       const soloCls = isCt ? "ct-solo" : "tt-solo";
       const tagCls = isCt ? "single-side-tag-ct" : "single-side-tag-tt";
-      // CT usa dos arma2.png (M4) en cruz; TT usa dos arma1.png (AK) en cruz
+      // CT usa dos arma2.png (M4) en cruz simétrica; TT usa dos arma1.png (AK) en cruz simétrica
       const gunSrc = isCt ? "imagenes/arma2.png" : "imagenes/arma1.png";
       const gunFallbacks = isCt
         ? '["imagenes/Arma2.png","imagenes/ARMA2.png","imagenes/arma2.webp"]'
@@ -1759,8 +1857,8 @@
         <div class="single-side-overlay ${soloCls}">
           <div class="single-side-border-grad"></div>
           <div class="crossed-weapons-bg">
-            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-a" />
-            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-b" />
+            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-right-up" />
+            <img src="${gunSrc}" alt="" data-fallbacks='${gunFallbacks}' onerror="tryNextImageFallback(this)" class="crossed-gun gun-left-up" />
             <span class="${tagCls}">${side}</span>
           </div>
         </div>
@@ -1810,6 +1908,7 @@
 
       grid.innerHTML = "";
       state.maps.forEach((m, idx) => {
+        const isFlashingPick = pendingPickFlashSet.has(m.name) && m.status === "PICKED";
         const isHighlighted = state.highlightedMapIndex === idx;
         const isWinnerBlink = state.winnerBlinkMapIndex === idx;
         const canClickMap = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
@@ -1824,7 +1923,11 @@
 
         let crackHtml = "";
 
-        if (isWinnerBlink) {
+        if (isFlashingPick) {
+          cardClass += " remote-pick-flash";
+          badgeClass = "badge-picked";
+          badgeLabel = `Pick ${m.order}: ${getTeamName(m.by)}`;
+        } else if (isWinnerBlink) {
           cardClass += " roulette-winner-blink";
           badgeClass = "badge-roulette";
           badgeLabel = "Elegido";
@@ -1853,7 +1956,7 @@
         let middleHtml = "";
         let footerHtml = "";
 
-        if (m.status === "PICKED") {
+        if (m.status === "PICKED" && !isFlashingPick) {
           const resolved = getResolvedTeamsForMap(m);
           const viewerSide = getSideForCurrentViewer(resolved);
 
