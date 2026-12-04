@@ -87,8 +87,8 @@
     button:hover { background: #9333ea; }
     button.secondary { background: #231636; border-color: #4c1d95; color: #e9d5ff; padding: 10px 16px; }
     button.secondary.active { background: #a855f7; border-color: #d8b4fe; color: #0b0614; }
-    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 10px; font-size: 12px; }
-    button.side-btn.t-side { background: #9d174d; border-color: #f472b6; }
+    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 12px; font-size: 13px; }
+    button.side-btn.tt-side { background: #9d174d; border-color: #f472b6; }
     button.small-btn { padding: 5px 10px; font-size: 12px; }
     button.ghost-btn { background: #1a0d2e; border-color: #6b21a8; color: #e9d5ff; }
     button.ghost-btn:hover { background: #2e1065; }
@@ -210,21 +210,21 @@
       color: #f3e8ff;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
     }
-    .side-btns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-    .side-roll-box { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .side-btns { display: flex; gap: 8px; justify-content: center; }
+    .side-roll-box { display: inline-flex; align-items: center; gap: 8px; }
     .side-pill {
-      padding: 4px 9px; border-radius: 6px; font-weight: bold; font-size: 11px;
+      padding: 5px 11px; border-radius: 6px; font-weight: bold; font-size: 12px;
       border: 1px solid #4c1d95; background: #1a0d2e; color: #d8b4fe;
     }
     .side-pill.lit {
-      background: #a855f7; color: #090510; border-color: #f0abfc;
-      box-shadow: 0 0 14px rgba(217, 70, 239, 0.75);
+      background: #22c55e; color: #052e16; border-color: #86efac;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
     }
     .side-result-text {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: bold;
       color: #bbf7d0;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid #22c55e;
       padding: 5px 8px;
       border-radius: 6px;
@@ -485,7 +485,7 @@
       "Overpass": "imagenes/overpass.webp"
     };
 
-    const SIDE_CT = "Counter-Terrorist CT";
+    const SIDE_CT = "CT";
     const SIDE_TT = "TT";
 
     let state = {
@@ -958,10 +958,10 @@
         if (elapsed >= durationMs) {
           const winnerSide = randomChoice(sides);
           const otherSide = winnerSide === SIDE_CT ? SIDE_TT : SIDE_CT;
-          state.highlightedSide = winnerSide;
           targetMap.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
-          state.isRolling = false;
+          state.highlightedSide = null;
           state.rollingMapName = null;
+          state.isRolling = false;
           renderVeto();
           pushStateToCloud();
           return;
@@ -1163,7 +1163,7 @@
               <div class="side-prompt">Elige ${chooserName}:</div>
               <div class="side-btns">
                 <button class="side-btn" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')">${SIDE_CT}</button>
-                <button class="side-btn t-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">${SIDE_TT}</button>
+                <button class="side-btn tt-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">${SIDE_TT}</button>
               </div>
             `;
           }
