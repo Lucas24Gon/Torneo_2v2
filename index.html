@@ -933,13 +933,15 @@
     }
 
     function runSideRoulette(mapName, durationMs) {
-      const targetMap = state.maps.find(m => m.name === mapName);
-      if (!targetMap) return;
+      // Se busca el mapa en state.maps cada vez que se necesita, porque Firebase
+      // reemplaza el arreglo con objetos nuevos en cada actualización.
+      const getTarget = () => state.maps.find(m => m.name === mapName);
+      if (!getTarget()) return;
 
       const myToken = ++activeRollToken;
       state.isRolling = true;
       state.rollingMapName = mapName;
-      targetMap.sideResult = "";
+      getTarget().sideResult = "";
       renderVeto();
       pushStateToCloud();
 
@@ -957,7 +959,10 @@
         if (elapsed >= durationMs) {
           const winnerSide = randomChoice(sides);
           const otherSide = winnerSide === SIDE_CT ? SIDE_TT : SIDE_CT;
-          targetMap.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
+          const target = getTarget();
+          if (target) {
+            target.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
+          }
           state.highlightedSide = null;
           state.rollingMapName = null;
           state.isRolling = false;
@@ -1099,17 +1104,6 @@
       const currentStep = state.steps[state.currentStepIndex];
       const pendingSideMap = getPendingSideMap();
       const allStepsDone = !currentStep;
-      const vetoFinished = allStepsDone && !pendingSideMap && !state.isRolling && (state.format !== "BO3" || state.deciderRolled);
-
-      if (vetoFinished) {
-        state.maps.forEach(m => {
-          if (m.status === "PICKED" && m.sideChooser === "RANDOM" && !m.sideResult) {
-            const winnerSide = state.highlightedSide === SIDE_TT ? SIDE_TT : SIDE_CT;
-            const otherSide = winnerSide === SIDE_CT ? SIDE_TT : SIDE_CT;
-            m.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
-          }
-        });
-      }
 
       if (state.isRolling && state.highlightedMapIndex !== null) {
         banner.textContent = "Sorteando mapa decider entre los mapas restantes...";
@@ -1159,7 +1153,7 @@
         let bottomContent = "";
         if (m.status === "PICKED") {
           if (m.sideResult) {
-            bottomContent = `<div class="side-result-text">${m.sideResult}</div>`;
+            bottomContent = `<div class="side-result-text">${escapeHtml(m.sideResult)}</div>`;
           } else if (m.sideChooser === "RANDOM") {
             const ctLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_CT ? "lit" : "";
             const ttLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_TT ? "lit" : "";
