@@ -87,8 +87,6 @@
     button:hover { background: #9333ea; }
     button.secondary { background: #231636; border-color: #4c1d95; color: #e9d5ff; padding: 10px 16px; }
     button.secondary.active { background: #a855f7; border-color: #d8b4fe; color: #0b0614; }
-    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 12px; font-size: 13px; }
-    button.side-btn.tt-side { background: #9d174d; border-color: #f472b6; }
     button.small-btn { padding: 5px 10px; font-size: 12px; }
     button.ghost-btn { background: #1a0d2e; border-color: #6b21a8; color: #e9d5ff; }
     button.ghost-btn:hover { background: #2e1065; }
@@ -128,14 +126,15 @@
       background-position: center;
       border: 2px solid #4c1d95;
       border-radius: 10px;
-      padding: 16px 12px;
-      min-height: 195px;
+      padding: 14px 12px;
+      min-height: 210px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
       text-align: center;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, filter 0.15s ease;
+      user-select: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
     }
     .map-card.center-fifth {
       grid-column: 4 / span 2;
@@ -148,12 +147,50 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(12, 6, 22, 0.52) 0%, rgba(12, 6, 22, 0.88) 100%);
+      background: linear-gradient(180deg, rgba(12, 6, 22, 0.48) 0%, rgba(12, 6, 22, 0.86) 100%);
+      transition: background 0.16s ease;
       z-index: 0;
     }
     .map-card > * {
       position: relative;
-      z-index: 1;
+      z-index: 2;
+    }
+
+    /* Tarjeta clickeable completa para Pickear / Vetar */
+    .map-card.clickable {
+      cursor: pointer;
+    }
+    .map-card.clickable:hover {
+      border-color: #d8b4fe;
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 0 24px rgba(192, 132, 252, 0.85);
+    }
+    .map-card.clickable:hover::before {
+      background: linear-gradient(180deg, rgba(88, 28, 135, 0.18) 0%, rgba(24, 10, 48, 0.62) 100%);
+    }
+    .map-card.clickable:hover .action-word {
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(232, 121, 249, 0.95), 0 2px 6px #000;
+      transform: scale(1.08);
+    }
+
+    .action-word {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #e9d5ff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+      transition: transform 0.15s ease, color 0.15s ease, text-shadow 0.15s ease;
+      padding: 4px 0;
+    }
+    .action-word.disabled-word {
+      opacity: 0.45;
+    }
+
+    .map-top {
+      width: 100%;
+      pointer-events: none;
     }
     .map-title {
       font-size: 18px;
@@ -182,7 +219,7 @@
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
     }
     .map-card.picked::before {
-      background: linear-gradient(180deg, rgba(6, 78, 59, 0.48) 0%, rgba(10, 32, 24, 0.86) 100%);
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.38) 0%, rgba(10, 32, 24, 0.84) 100%);
     }
     .status-badge {
       display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 999px;
@@ -196,39 +233,129 @@
       padding: 12px 16px; border-radius: 8px; background: #2e1065;
       border: 1px solid #a855f7; margin-bottom: 14px; font-weight: bold; color: #faf5ff;
     }
-    .map-side-area {
-      margin-top: 10px;
+
+    /* Overlay dividido en dos mitades degradadas para elegir o sortear CT / TT */
+    .side-split-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+    .side-half {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding-top: 24px;
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+      position: relative;
+    }
+    .side-half.ct-half {
+      justify-content: flex-start;
+      padding-left: 16%;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.62) 0%, rgba(37, 99, 235, 0.22) 65%, rgba(37, 99, 235, 0) 100%);
+    }
+    .side-half.tt-half {
+      justify-content: flex-end;
+      padding-right: 16%;
+      background: linear-gradient(270deg, rgba(249, 115, 22, 0.64) 0%, rgba(249, 115, 22, 0.24) 65%, rgba(249, 115, 22, 0) 100%);
+    }
+
+    .side-half.interactive {
+      cursor: pointer;
+    }
+    .side-half.ct-half.interactive:hover,
+    .side-half.ct-half.lit {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.94) 0%, rgba(37, 99, 235, 0.56) 72%, rgba(37, 99, 235, 0.06) 100%);
+      box-shadow: inset 12px 0 26px rgba(96, 165, 250, 0.65);
+    }
+    .side-half.tt-half.interactive:hover,
+    .side-half.tt-half.lit {
+      background: linear-gradient(270deg, rgba(251, 146, 60, 0.95) 0%, rgba(249, 115, 22, 0.58) 72%, rgba(249, 115, 22, 0.06) 100%);
+      box-shadow: inset -12px 0 26px rgba(253, 186, 116, 0.65);
+    }
+
+    .side-half.interactive:hover .side-label-ct,
+    .side-half.ct-half.lit .side-label-ct,
+    .side-half.interactive:hover .side-label-tt,
+    .side-half.tt-half.lit .side-label-tt {
+      transform: scale(1.16);
+    }
+
+    /* Letras CT (azul con borde blanco) y TT (naranja con borde blanco) */
+    .side-label-ct,
+    .side-label-tt {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      -webkit-text-stroke: 1.5px #ffffff;
+      paint-order: stroke fill;
+      transition: transform 0.14s ease;
+    }
+    .side-label-ct {
+      color: #2563eb;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(59, 130, 246, 0.8);
+    }
+    .side-label-tt {
+      color: #f97316;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(249, 115, 22, 0.8);
+    }
+
+    .side-choose-footer {
+      width: 100%;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: bold;
+      color: #f3e8ff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98);
+      background: rgba(12, 6, 22, 0.65);
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+
+    /* Resultado final centrado en medio de la imagen */
+    .side-final-center {
+      margin: auto 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(10, 6, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 10px;
       width: 100%;
     }
-    .side-prompt {
+    .side-final-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+    .side-final-tag-ct,
+    .side-final-tag-tt {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      -webkit-text-stroke: 1.2px #ffffff;
+      paint-order: stroke fill;
+    }
+    .side-final-tag-ct {
+      color: #2563eb;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+    .side-final-tag-tt {
+      color: #f97316;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+    .side-final-team {
       font-size: 12px;
       font-weight: bold;
-      color: #f3e8ff;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
-    }
-    .side-btns { display: flex; gap: 8px; justify-content: center; }
-    .side-roll-box { display: inline-flex; align-items: center; gap: 8px; }
-    .side-pill {
-      padding: 5px 11px; border-radius: 6px; font-weight: bold; font-size: 12px;
-      border: 1px solid #4c1d95; background: #1a0d2e; color: #d8b4fe;
-    }
-    .side-pill.lit {
-      background: #22c55e; color: #052e16; border-color: #86efac;
-      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
-    }
-    .side-result-text {
-      font-size: 12px;
-      font-weight: bold;
-      color: #bbf7d0;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid #22c55e;
-      padding: 5px 8px;
-      border-radius: 6px;
-      line-height: 1.35;
+      color: #ffffff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98);
     }
 
     .bracket-setup-grid {
@@ -879,7 +1006,9 @@
         by: "",
         order: 0,
         sideChooser: "",
-        sideResult: ""
+        sideResult: "",
+        ctTeam: "",
+        ttTeam: ""
       }));
       state.steps = buildSteps(state.format, state.starter);
       state.currentStepIndex = 0;
@@ -933,8 +1062,6 @@
     }
 
     function runSideRoulette(mapName, durationMs) {
-      // Se busca el mapa en state.maps cada vez que se necesita, porque Firebase
-      // reemplaza el arreglo con objetos nuevos en cada actualización.
       const getTarget = () => state.maps.find(m => m.name === mapName);
       if (!getTarget()) return;
 
@@ -942,6 +1069,8 @@
       state.isRolling = true;
       state.rollingMapName = mapName;
       getTarget().sideResult = "";
+      getTarget().ctTeam = "";
+      getTarget().ttTeam = "";
       renderVeto();
       pushStateToCloud();
 
@@ -962,6 +1091,8 @@
           const target = getTarget();
           if (target) {
             target.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
+            target.ctTeam = winnerSide === SIDE_CT ? state.teamA : state.teamB;
+            target.ttTeam = winnerSide === SIDE_TT ? state.teamA : state.teamB;
           }
           state.highlightedSide = null;
           state.rollingMapName = null;
@@ -996,6 +1127,8 @@
         finalMap.order = 1;
         finalMap.sideChooser = "RANDOM";
         finalMap.sideResult = "";
+        finalMap.ctTeam = "";
+        finalMap.ttTeam = "";
         renderVeto();
         runSideRoulette(finalMap.name, 3500);
       }
@@ -1021,6 +1154,8 @@
               m.order = 3;
               m.sideChooser = "RANDOM";
               m.sideResult = "";
+              m.ctTeam = "";
+              m.ttTeam = "";
             } else {
               m.status = "BANNED";
               m.by = "DESCARTADO";
@@ -1042,7 +1177,7 @@
       if (state.role !== "ADMIN" && state.role !== step.team) return;
 
       const mapObj = state.maps[index];
-      if (mapObj.status !== "AVAILABLE") return;
+      if (!mapObj || mapObj.status !== "AVAILABLE") return;
 
       if (step.action === "BAN") {
         mapObj.status = "BANNED";
@@ -1054,6 +1189,8 @@
         mapObj.order = pickedCount + 1;
         mapObj.sideChooser = getOtherTeam(step.team);
         mapObj.sideResult = "";
+        mapObj.ctTeam = "";
+        mapObj.ttTeam = "";
       }
 
       state.currentStepIndex++;
@@ -1078,12 +1215,31 @@
       const otherSide = chosenSide === SIDE_CT ? SIDE_TT : SIDE_CT;
 
       mapObj.sideResult = `${chooserName}: ${chosenSide} | ${otherName}: ${otherSide}`;
+      mapObj.ctTeam = chosenSide === SIDE_CT ? chooserName : otherName;
+      mapObj.ttTeam = chosenSide === SIDE_TT ? chooserName : otherName;
+
       renderVeto();
       pushStateToCloud();
 
       if (state.format === "BO3" && state.currentStepIndex >= state.steps.length && !getPendingSideMap()) {
         rollBO3DeciderIfReady();
       }
+    }
+
+    function getResolvedTeamsForMap(m) {
+      if (m.ctTeam && m.ttTeam) {
+        return { ctTeam: m.ctTeam, ttTeam: m.ttTeam };
+      }
+      if (!m.sideResult) return null;
+      const parts = m.sideResult.split("|").map(s => s.trim());
+      let ctTeam = "";
+      let ttTeam = "";
+      parts.forEach(p => {
+        if (p.endsWith(`: ${SIDE_CT}`)) ctTeam = p.slice(0, -(`: ${SIDE_CT}`).length);
+        if (p.endsWith(`: ${SIDE_TT}`)) ttTeam = p.slice(0, -(`: ${SIDE_TT}`).length);
+      });
+      if (ctTeam && ttTeam) return { ctTeam, ttTeam };
+      return null;
     }
 
     function renderVeto() {
@@ -1128,7 +1284,7 @@
       grid.innerHTML = "";
       state.maps.forEach((m, idx) => {
         const isHighlighted = state.highlightedMapIndex === idx;
-        const canClick = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
+        const canClickMap = !state.isRolling && !pendingSideMap && !allStepsDone && currentStep && m.status === "AVAILABLE" &&
           (state.role === "ADMIN" || state.role === currentStep.team);
 
         let badgeClass = "badge-avail";
@@ -1150,50 +1306,80 @@
           cardClass += " picked";
         }
 
-        let bottomContent = "";
+        if (canClickMap) {
+          cardClass += " clickable";
+        }
+
+        let overlayHtml = "";
+        let middleHtml = "";
+        let footerHtml = "";
+
         if (m.status === "PICKED") {
-          if (m.sideResult) {
-            bottomContent = `<div class="side-result-text">${escapeHtml(m.sideResult)}</div>`;
+          const resolved = getResolvedTeamsForMap(m);
+          if (resolved) {
+            middleHtml = `
+              <div class="side-final-center">
+                <div class="side-final-row">
+                  <span class="side-final-tag-tt">${SIDE_TT}</span>
+                  <span class="side-final-team">${escapeHtml(resolved.ttTeam)}</span>
+                </div>
+                <div class="side-final-row">
+                  <span class="side-final-tag-ct">${SIDE_CT}</span>
+                  <span class="side-final-team">${escapeHtml(resolved.ctTeam)}</span>
+                </div>
+              </div>
+            `;
           } else if (m.sideChooser === "RANDOM") {
             const ctLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_CT ? "lit" : "";
             const ttLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_TT ? "lit" : "";
-            bottomContent = `
-              <div class="side-roll-box">
-                <span class="side-pill ${ctLit}">${SIDE_CT}</span>
-                <span class="side-pill ${ttLit}">${SIDE_TT}</span>
+            overlayHtml = `
+              <div class="side-split-overlay">
+                <div class="side-half ct-half ${ctLit}">
+                  <span class="side-label-ct">${SIDE_CT}</span>
+                </div>
+                <div class="side-half tt-half ${ttLit}">
+                  <span class="side-label-tt">${SIDE_TT}</span>
+                </div>
               </div>
             `;
+            footerHtml = `<div class="side-choose-footer">Sorteando lado...</div>`;
           } else {
             const chooserName = getTeamName(m.sideChooser);
             const canChooseSide = !state.isRolling && (state.role === "ADMIN" || state.role === m.sideChooser);
-            bottomContent = `
-              <div class="side-prompt">Elige ${chooserName}:</div>
-              <div class="side-btns">
-                <button class="side-btn" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')">${SIDE_CT}</button>
-                <button class="side-btn tt-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">${SIDE_TT}</button>
+            const interactiveCls = canChooseSide ? "interactive" : "";
+            const ctClickAttr = canChooseSide ? `onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')"` : "";
+            const ttClickAttr = canChooseSide ? `onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')"` : "";
+
+            overlayHtml = `
+              <div class="side-split-overlay">
+                <div class="side-half ct-half ${interactiveCls}" ${ctClickAttr}>
+                  <span class="side-label-ct">${SIDE_CT}</span>
+                </div>
+                <div class="side-half tt-half ${interactiveCls}" ${ttClickAttr}>
+                  <span class="side-label-tt">${SIDE_TT}</span>
+                </div>
               </div>
             `;
+            footerHtml = `<div class="side-choose-footer">Elige lado ${escapeHtml(chooserName)}</div>`;
           }
         } else {
-          bottomContent = `
-            <button ${canClick ? "" : "disabled"} onclick="handleMapClick(${idx})">
-              ${currentStep && currentStep.action === "PICK" ? "Pickear" : "Vetar"}
-            </button>
-          `;
+          const actionLabel = currentStep && currentStep.action === "PICK" ? "Pickear" : "Vetar";
+          footerHtml = `<div class="action-word ${canClickMap ? "" : "disabled-word"}">${actionLabel}</div>`;
         }
 
         const bgUrl = MAP_IMAGES[m.name] || "";
         const bgStyle = bgUrl ? `style="background-image: url('${bgUrl}');"` : "";
+        const cardClickAttr = canClickMap ? `onclick="handleMapClick(${idx})"` : "";
 
         grid.innerHTML += `
-          <div class="${cardClass}" ${bgStyle}>
-            <div>
+          <div class="${cardClass}" ${bgStyle} ${cardClickAttr}>
+            ${overlayHtml}
+            <div class="map-top">
               <div class="map-title">${m.name}</div>
               <span class="status-badge ${badgeClass}">${badgeLabel}</span>
             </div>
-            <div class="map-side-area">
-              ${bottomContent}
-            </div>
+            ${middleHtml}
+            ${footerHtml}
           </div>
         `;
       });
