@@ -87,7 +87,7 @@
     button:hover { background: #9333ea; }
     button.secondary { background: #231636; border-color: #4c1d95; color: #e9d5ff; padding: 10px 16px; }
     button.secondary.active { background: #a855f7; border-color: #d8b4fe; color: #0b0614; }
-    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 12px; font-size: 13px; }
+    button.side-btn { background: #6d28d9; border-color: #a78bfa; padding: 6px 10px; font-size: 12px; }
     button.side-btn.t-side { background: #9d174d; border-color: #f472b6; }
     button.small-btn { padding: 5px 10px; font-size: 12px; }
     button.ghost-btn { background: #1a0d2e; border-color: #6b21a8; color: #e9d5ff; }
@@ -210,10 +210,10 @@
       color: #f3e8ff;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
     }
-    .side-btns { display: flex; gap: 6px; justify-content: center; }
-    .side-roll-box { display: inline-flex; align-items: center; gap: 6px; }
+    .side-btns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .side-roll-box { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
     .side-pill {
-      padding: 4px 9px; border-radius: 6px; font-weight: bold; font-size: 12px;
+      padding: 4px 9px; border-radius: 6px; font-weight: bold; font-size: 11px;
       border: 1px solid #4c1d95; background: #1a0d2e; color: #d8b4fe;
     }
     .side-pill.lit {
@@ -221,13 +221,14 @@
       box-shadow: 0 0 14px rgba(217, 70, 239, 0.75);
     }
     .side-result-text {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
       color: #bbf7d0;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid #22c55e;
-      padding: 4px 8px;
+      padding: 5px 8px;
       border-radius: 6px;
+      line-height: 1.35;
     }
 
     .bracket-setup-grid {
@@ -484,6 +485,9 @@
       "Overpass": "imagenes/overpass.webp"
     };
 
+    const SIDE_CT = "Counter-Terrorist CT";
+    const SIDE_TT = "TT";
+
     let state = {
       role: "ADMIN",
       teamA: "Equipo A",
@@ -506,6 +510,7 @@
     };
 
     let hasReceivedRemoteState = false;
+    let activeRollToken = 0;
 
     function pushStateToCloud() {
       const payload = {
@@ -525,7 +530,7 @@
         updatedAt: Date.now()
       };
 
-      stateRef.set(payload).catch(err => {
+      return stateRef.set(payload).catch(err => {
         console.error("Error guardando en Firebase:", err);
         setSyncBadge("error", "Error de conexión Firebase");
       });
@@ -863,6 +868,7 @@
     function startVeto() {
       if (state.isRolling) return;
 
+      activeRollToken++;
       state.teamA = document.getElementById("teamAInput").value.trim() || "Equipo A";
       state.teamB = document.getElementById("teamBInput").value.trim() || "Equipo B";
       state.format = document.getElementById("formatSelect").value;
@@ -892,6 +898,7 @@
     }
 
     function runMapRoulette(candidateIndices, durationMs, onFinish) {
+      const myToken = ++activeRollToken;
       state.isRolling = true;
       renderVeto();
       pushStateToCloud();
@@ -900,6 +907,7 @@
       let stepCounter = 0;
 
       function tick() {
+        if (myToken !== activeRollToken) return;
         const elapsed = Date.now() - startTime;
         const currentCandidateIdx = candidateIndices[stepCounter % candidateIndices.length];
         state.highlightedMapIndex = currentCandidateIdx;
@@ -926,18 +934,21 @@
 
     function runSideRoulette(mapName, durationMs) {
       const targetMap = state.maps.find(m => m.name === mapName);
-      if (!targetMap || state.isRolling) return;
+      if (!targetMap) return;
 
+      const myToken = ++activeRollToken;
       state.isRolling = true;
       state.rollingMapName = mapName;
+      targetMap.sideResult = "";
       renderVeto();
       pushStateToCloud();
 
-      const sides = ["CT", "T"];
+      const sides = [SIDE_CT, SIDE_TT];
       const startTime = Date.now();
       let stepCounter = 0;
 
       function tick() {
+        if (myToken !== activeRollToken) return;
         const elapsed = Date.now() - startTime;
         state.highlightedSide = sides[stepCounter % sides.length];
         stepCounter++;
@@ -946,7 +957,7 @@
 
         if (elapsed >= durationMs) {
           const winnerSide = randomChoice(sides);
-          const otherSide = winnerSide === "CT" ? "T" : "CT";
+          const otherSide = winnerSide === SIDE_CT ? SIDE_TT : SIDE_CT;
           state.highlightedSide = winnerSide;
           targetMap.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
           state.isRolling = false;
@@ -1057,7 +1068,7 @@
       const chooserName = getTeamName(mapObj.sideChooser);
       const otherTeam = getOtherTeam(mapObj.sideChooser);
       const otherName = getTeamName(otherTeam);
-      const otherSide = chosenSide === "CT" ? "T" : "CT";
+      const otherSide = chosenSide === SIDE_CT ? SIDE_TT : SIDE_CT;
 
       mapObj.sideResult = `${chooserName}: ${chosenSide} | ${otherName}: ${otherSide}`;
       renderVeto();
@@ -1090,11 +1101,11 @@
       if (state.isRolling && state.highlightedMapIndex !== null) {
         banner.textContent = "Sorteando mapa decider entre los mapas restantes...";
       } else if (state.isRolling && state.rollingMapName !== null) {
-        banner.textContent = `Sorteando lado (CT / T) para ${state.rollingMapName}...`;
+        banner.textContent = `Sorteando lado (${SIDE_CT} / ${SIDE_TT}) para ${state.rollingMapName}...`;
       } else if (pendingSideMap) {
         const pickerName = getTeamName(pendingSideMap.by);
         const chooserName = getTeamName(pendingSideMap.sideChooser);
-        banner.textContent = `${pickerName} eligió ${pendingSideMap.name} — Turno de ${chooserName} para elegir lado (CT / T).`;
+        banner.textContent = `${pickerName} eligió ${pendingSideMap.name} — Turno de ${chooserName} para elegir lado (${SIDE_CT} / ${SIDE_TT}).`;
       } else if (!allStepsDone) {
         const teamName = getTeamName(currentStep.team);
         const actionText = currentStep.action === "BAN" ? "VETAR (BAN)" : "PICKEAR";
@@ -1137,12 +1148,12 @@
           if (m.sideResult) {
             bottomContent = `<div class="side-result-text">${m.sideResult}</div>`;
           } else if (m.sideChooser === "RANDOM") {
-            const ctLit = state.rollingMapName === m.name && state.highlightedSide === "CT" ? "lit" : "";
-            const tLit = state.rollingMapName === m.name && state.highlightedSide === "T" ? "lit" : "";
+            const ctLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_CT ? "lit" : "";
+            const ttLit = state.rollingMapName === m.name && state.highlightedSide === SIDE_TT ? "lit" : "";
             bottomContent = `
               <div class="side-roll-box">
-                <span class="side-pill ${ctLit}">CT</span>
-                <span class="side-pill ${tLit}">T</span>
+                <span class="side-pill ${ctLit}">${SIDE_CT}</span>
+                <span class="side-pill ${ttLit}">${SIDE_TT}</span>
               </div>
             `;
           } else {
@@ -1151,8 +1162,8 @@
             bottomContent = `
               <div class="side-prompt">Elige ${chooserName}:</div>
               <div class="side-btns">
-                <button class="side-btn" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, 'CT')">CT</button>
-                <button class="side-btn t-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, 'T')">T</button>
+                <button class="side-btn" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_CT}')">${SIDE_CT}</button>
+                <button class="side-btn t-side" ${canChooseSide ? "" : "disabled"} onclick="chooseSideOnMap(${idx}, '${SIDE_TT}')">${SIDE_TT}</button>
               </div>
             `;
           }
