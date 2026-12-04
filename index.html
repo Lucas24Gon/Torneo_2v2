@@ -950,10 +950,9 @@
       function tick() {
         if (myToken !== activeRollToken) return;
         const elapsed = Date.now() - startTime;
-        state.highlightedSide = sides[stepCounter % sides.length];
+        const currentSide = sides[stepCounter % sides.length];
+        state.highlightedSide = currentSide;
         stepCounter++;
-        renderVeto();
-        pushStateToCloud();
 
         if (elapsed >= durationMs) {
           const winnerSide = randomChoice(sides);
@@ -966,6 +965,9 @@
           pushStateToCloud();
           return;
         }
+
+        renderVeto();
+        pushStateToCloud();
 
         const progress = elapsed / durationMs;
         const delay = 140 + Math.pow(progress, 2) * 260;
@@ -1097,6 +1099,17 @@
       const currentStep = state.steps[state.currentStepIndex];
       const pendingSideMap = getPendingSideMap();
       const allStepsDone = !currentStep;
+      const vetoFinished = allStepsDone && !pendingSideMap && !state.isRolling && (state.format !== "BO3" || state.deciderRolled);
+
+      if (vetoFinished) {
+        state.maps.forEach(m => {
+          if (m.status === "PICKED" && m.sideChooser === "RANDOM" && !m.sideResult) {
+            const winnerSide = state.highlightedSide === SIDE_TT ? SIDE_TT : SIDE_CT;
+            const otherSide = winnerSide === SIDE_CT ? SIDE_TT : SIDE_CT;
+            m.sideResult = `${state.teamA}: ${winnerSide} | ${state.teamB}: ${otherSide}`;
+          }
+        });
+      }
 
       if (state.isRolling && state.highlightedMapIndex !== null) {
         banner.textContent = "Sorteando mapa decider entre los mapas restantes...";
