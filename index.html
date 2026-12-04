@@ -391,14 +391,20 @@
     .map-card.roulette-active::before {
       background: linear-gradient(180deg, rgba(88, 28, 135, 0.45) 0%, rgba(59, 7, 100, 0.78) 100%);
     }
+
+    /* Titileo final en blanco suave una vez elegido el mapa decider */
     .map-card.roulette-winner-blink {
-      border-color: #f0abfc;
-      transform: scale(1.08);
-      box-shadow: 0 0 30px rgba(240, 171, 252, 0.98), 0 0 14px rgba(34, 197, 94, 0.55);
+      border-color: #ffffff;
+      transform: scale(1.05);
+      box-shadow: 0 0 28px rgba(255, 255, 255, 0.88), 0 0 12px rgba(255, 255, 255, 0.5);
+      filter: brightness(1.16);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease;
     }
     .map-card.roulette-winner-blink::before {
-      background: linear-gradient(180deg, rgba(126, 34, 206, 0.22) 0%, rgba(24, 10, 48, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(20, 14, 34, 0.56) 100%);
+      transition: background 0.22s ease;
     }
+
     .map-card.banned {
       border-color: #ef4444;
       filter: grayscale(85%);
@@ -451,6 +457,7 @@
     }
     .badge-avail { background: rgba(59, 7, 100, 0.9); color: #e9d5ff; border: 1px solid #7e22ce; }
     .badge-roulette { background: #86198f; color: #fae8ff; }
+    .badge-winner-white { background: rgba(255, 255, 255, 0.22); color: #ffffff; border: 1px solid #ffffff; }
     .badge-banned { background: #7f1d1d; color: #fca5a5; }
     .badge-picked { background: #14532d; color: #86efac; }
     .turn-banner {
@@ -1719,16 +1726,16 @@
       function pulseTick() {
         if (myToken !== activeRollToken) return;
         const on = pulses[pIdx];
-        state.highlightedMapIndex = on ? winnerIndex : null;
+        state.highlightedMapIndex = null;
         state.winnerBlinkMapIndex = on ? winnerIndex : null;
         renderVeto();
         pushStateToCloud();
         pIdx++;
 
         if (pIdx < pulses.length) {
-          setTimeout(pulseTick, 190);
+          setTimeout(pulseTick, 320);
         } else {
-          state.highlightedMapIndex = winnerIndex;
+          state.highlightedMapIndex = null;
           state.winnerBlinkMapIndex = winnerIndex;
           renderVeto();
           pushStateToCloud();
@@ -1739,7 +1746,7 @@
             state.highlightedMapIndex = null;
             state.isRolling = false;
             onFinish(winnerIndex);
-          }, 1000);
+          }, 950);
         }
       }
 
@@ -2042,7 +2049,7 @@
         badgeLabel = "Mapa elegido";
       } else if (isWinnerBlink) {
         cardClass += " roulette-winner-blink";
-        badgeClass = "badge-roulette";
+        badgeClass = "badge-winner-white";
         badgeLabel = "Elegido";
       } else if (isHighlighted) {
         cardClass += " roulette-active";
