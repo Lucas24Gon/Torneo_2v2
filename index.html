@@ -392,17 +392,17 @@
       background: linear-gradient(180deg, rgba(88, 28, 135, 0.45) 0%, rgba(59, 7, 100, 0.78) 100%);
     }
 
-    /* Titileo final en blanco suave una vez elegido el mapa decider */
+    /* Titileo final en blanco una vez elegido el mapa decider */
     .map-card.roulette-winner-blink {
       border-color: #ffffff;
-      transform: scale(1.05);
-      box-shadow: 0 0 28px rgba(255, 255, 255, 0.88), 0 0 12px rgba(255, 255, 255, 0.5);
+      transform: scale(1.06);
+      box-shadow: 0 0 28px rgba(255, 255, 255, 0.9), 0 0 12px rgba(255, 255, 255, 0.55);
       filter: brightness(1.16);
-      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease;
+      transition: none;
     }
     .map-card.roulette-winner-blink::before {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(20, 14, 34, 0.56) 100%);
-      transition: background 0.22s ease;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(20, 14, 34, 0.56) 100%);
+      transition: none;
     }
 
     .map-card.banned {
@@ -1720,7 +1720,7 @@
     }
 
     function celebrateWinnerAndContinue(winnerIndex, myToken, onFinish) {
-      const pulses = [true, false, true, false, true];
+      const pulses = [true, false, true, false, true, false, true, false];
       let pIdx = 0;
 
       function pulseTick() {
@@ -1733,20 +1733,14 @@
         pIdx++;
 
         if (pIdx < pulses.length) {
-          setTimeout(pulseTick, 320);
+          setTimeout(pulseTick, 130);
         } else {
           state.highlightedMapIndex = null;
-          state.winnerBlinkMapIndex = winnerIndex;
+          state.winnerBlinkMapIndex = null;
+          state.isRolling = false;
           renderVeto();
           pushStateToCloud();
-
-          setTimeout(() => {
-            if (myToken !== activeRollToken) return;
-            state.winnerBlinkMapIndex = null;
-            state.highlightedMapIndex = null;
-            state.isRolling = false;
-            onFinish(winnerIndex);
-          }, 950);
+          onFinish(winnerIndex);
         }
       }
 
