@@ -287,7 +287,7 @@
       align-items: center;
       text-align: center;
       user-select: none;
-      transition: transform 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease, filter 0.45s ease;
+      transition: transform 0.75s ease, box-shadow 0.75s ease, border-color 0.75s ease, filter 0.75s ease;
     }
     .map-card.center-fifth {
       grid-column: 4 / span 2;
@@ -301,7 +301,7 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(180deg, rgba(12, 6, 22, 0.36) 0%, rgba(12, 6, 22, 0.78) 100%);
-      transition: background 0.45s ease;
+      transition: background 0.75s ease;
       z-index: 0;
     }
     .map-card > * {
@@ -309,15 +309,17 @@
       z-index: 2;
     }
 
-    /* Iluminación gradual al pickear un mapa antes de pasar al siguiente estado */
+    /* Iluminación progresiva al pickear un mapa antes de dar el selector de lado */
     .map-card.pick-illumination {
       border-color: #a7f3d0;
       transform: translateY(-3px) scale(1.03);
-      box-shadow: 0 0 28px rgba(110, 231, 183, 0.8), 0 0 12px rgba(192, 132, 252, 0.45);
-      filter: brightness(1.14) contrast(1.05);
+      box-shadow: 0 0 32px rgba(110, 231, 183, 0.85), 0 0 16px rgba(192, 132, 252, 0.5);
+      filter: brightness(1.18) contrast(1.05);
+      transition: transform 0.9s ease, box-shadow 0.9s ease, border-color 0.9s ease, filter 0.9s ease;
     }
     .map-card.pick-illumination::before {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(10, 6, 20, 0.16) 55%, rgba(10, 6, 20, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, rgba(10, 6, 20, 0.12) 55%, rgba(10, 6, 20, 0.58) 100%);
+      transition: background 0.9s ease;
     }
 
     .map-card.clickable {
@@ -421,7 +423,7 @@
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
     }
     .map-card.picked::before {
-      background: linear-gradient(180deg, rgba(6, 78, 59, 0.32) 0%, rgba(10, 32, 24, 0.72) 100%);
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.28) 0%, rgba(10, 32, 24, 0.65) 100%);
     }
 
     .picked-reveal-wrap {
@@ -429,11 +431,14 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
+      position: relative;
+      z-index: 5;
+      pointer-events: none;
       opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.65s ease, transform 0.65s ease;
+      transform: scale(0.96);
+      transition: opacity 0.7s ease, transform 0.7s ease;
     }
     .picked-reveal-wrap.revealed {
       opacity: 1;
@@ -453,51 +458,76 @@
       border: 1px solid #a855f7; margin-bottom: 14px; font-weight: bold; color: #faf5ff;
     }
 
-    /* Selector manual de lado CT / TT para quien elige */
+    /* Selector mitad y mitad (50% CT izquierda / 50% TT derecha) con entrada lenta desde ambos costados */
     .side-split-overlay {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      z-index: 4;
       display: flex;
       width: 100%;
       height: 100%;
       overflow: hidden;
     }
     .side-half {
-      flex: 1;
+      flex: 0 0 50%;
+      width: 50%;
       height: 100%;
       display: flex;
       align-items: center;
-      padding-top: 24px;
-      transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      padding-top: 18px;
       position: relative;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
     }
     .side-half.ct-half {
       justify-content: flex-start;
-      padding-left: 16%;
-      background: linear-gradient(90deg, rgba(37, 99, 235, 0.62) 0%, rgba(37, 99, 235, 0.22) 65%, rgba(37, 99, 235, 0) 100%);
+      padding-left: 10%;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.46) 0%, rgba(37, 99, 235, 0.18) 100%);
+      animation: ctHalfSlideInSlow 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .side-half.tt-half {
       justify-content: flex-end;
-      padding-right: 16%;
-      background: linear-gradient(270deg, rgba(245, 158, 11, 0.66) 0%, rgba(245, 158, 11, 0.24) 65%, rgba(245, 158, 11, 0) 100%);
+      padding-right: 10%;
+      background: linear-gradient(270deg, rgba(245, 158, 11, 0.48) 0%, rgba(245, 158, 11, 0.18) 100%);
+      animation: ttHalfSlideInSlow 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes ctHalfSlideInSlow {
+      0% {
+        opacity: 0;
+        transform: translateX(-100%);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes ttHalfSlideInSlow {
+      0% {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
     }
 
     .side-half.interactive {
       cursor: pointer;
     }
     .side-half.ct-half.interactive:hover {
-      background: linear-gradient(90deg, rgba(59, 130, 246, 0.94) 0%, rgba(37, 99, 235, 0.56) 72%, rgba(37, 99, 235, 0.06) 100%);
-      box-shadow: inset 12px 0 26px rgba(96, 165, 250, 0.65);
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.68) 0%, rgba(37, 99, 235, 0.34) 100%);
+      box-shadow: inset 10px 0 22px rgba(96, 165, 250, 0.55);
     }
     .side-half.tt-half.interactive:hover {
-      background: linear-gradient(270deg, rgba(251, 191, 36, 0.94) 0%, rgba(245, 158, 11, 0.58) 72%, rgba(245, 158, 11, 0.06) 100%);
-      box-shadow: inset -12px 0 26px rgba(253, 224, 71, 0.65);
+      background: linear-gradient(270deg, rgba(251, 191, 36, 0.7) 0%, rgba(245, 158, 11, 0.36) 100%);
+      box-shadow: inset -10px 0 22px rgba(253, 224, 71, 0.55);
     }
 
     .side-half.interactive:hover .side-label-ct,
     .side-half.interactive:hover .side-label-tt {
-      transform: scale(1.16);
+      transform: scale(1.14);
     }
 
     .side-label-ct,
@@ -507,7 +537,8 @@
       letter-spacing: 1px;
       -webkit-text-stroke: 1.5px #ffffff;
       paint-order: stroke fill;
-      transition: transform 0.14s ease;
+      pointer-events: none;
+      transition: transform 0.16s ease;
     }
     .side-label-ct {
       color: #2563eb;
@@ -534,7 +565,7 @@
     .cube-roll-overlay {
       position: absolute;
       inset: 0;
-      z-index: 2;
+      z-index: 3;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -582,11 +613,11 @@
       }
     }
 
-    /* Overlay final del lado elegido: barrido desde el costado + letra al centro + armas en X */
+    /* Overlay final del lado elegido: barrido translúcido + letra al centro + armas en X */
     .single-side-overlay {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      z-index: 3;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -594,43 +625,40 @@
       overflow: hidden;
     }
 
-    /* Capa de barrido direccional */
     .side-sweep-fill {
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
 
-    /* Barrido de izquierda a derecha cuando queda CT */
+    /* Barrido de izquierda a derecha translúcido cuando queda CT */
     .single-side-overlay.ct-solo .side-sweep-fill {
       background: linear-gradient(
         90deg,
-        rgba(37, 99, 235, 0.92) 0%,
-        rgba(37, 99, 235, 0.56) 52%,
-        rgba(37, 99, 235, 0.88) 100%
+        rgba(37, 99, 235, 0.54) 0%,
+        rgba(37, 99, 235, 0.28) 52%,
+        rgba(37, 99, 235, 0.5) 100%
       );
-      box-shadow: inset 0 0 36px rgba(59, 130, 246, 0.9);
-      transform-origin: left center;
-      animation: sweepFromLeft 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: inset 0 0 28px rgba(59, 130, 246, 0.52);
+      animation: sweepFromLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Barrido de derecha a izquierda cuando queda TT */
+    /* Barrido de derecha a izquierda translúcido cuando queda TT */
     .single-side-overlay.tt-solo .side-sweep-fill {
       background: linear-gradient(
         270deg,
-        rgba(245, 158, 11, 0.94) 0%,
-        rgba(245, 158, 11, 0.58) 52%,
-        rgba(245, 158, 11, 0.9) 100%
+        rgba(245, 158, 11, 0.54) 0%,
+        rgba(245, 158, 11, 0.28) 52%,
+        rgba(245, 158, 11, 0.5) 100%
       );
-      box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.92);
-      transform-origin: right center;
-      animation: sweepFromRight 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: inset 0 0 28px rgba(251, 191, 36, 0.52);
+      animation: sweepFromRight 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes sweepFromLeft {
       0% {
         clip-path: inset(0 100% 0 0);
-        opacity: 0.65;
+        opacity: 0.45;
       }
       100% {
         clip-path: inset(0 0 0 0);
@@ -641,7 +669,7 @@
     @keyframes sweepFromRight {
       0% {
         clip-path: inset(0 0 0 100%);
-        opacity: 0.65;
+        opacity: 0.45;
       }
       100% {
         clip-path: inset(0 0 0 0);
@@ -649,7 +677,6 @@
       }
     }
 
-    /* Degradé radial sutil encima para conservar profundidad en el centro */
     .single-side-border-grad {
       position: absolute;
       inset: 0;
@@ -658,17 +685,17 @@
     .single-side-overlay.ct-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
-        rgba(12, 24, 58, 0.28) 28%,
-        rgba(37, 99, 235, 0.25) 70%,
-        rgba(37, 99, 235, 0.72) 100%
+        rgba(12, 24, 58, 0.14) 30%,
+        rgba(37, 99, 235, 0.16) 72%,
+        rgba(37, 99, 235, 0.45) 100%
       );
     }
     .single-side-overlay.tt-solo .single-side-border-grad {
       background: radial-gradient(
         ellipse at center,
-        rgba(46, 26, 8, 0.28) 28%,
-        rgba(245, 158, 11, 0.25) 70%,
-        rgba(245, 158, 11, 0.74) 100%
+        rgba(46, 26, 8, 0.14) 30%,
+        rgba(245, 158, 11, 0.16) 72%,
+        rgba(245, 158, 11, 0.45) 100%
       );
     }
 
@@ -694,10 +721,10 @@
 
     /* AK (arma1.png): viene desde izquierda y derecha formando X con cañón arriba y culata abajo */
     .crossed-gun.ak-left-in {
-      animation: akSlideFromLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+      animation: akSlideFromLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
     }
     .crossed-gun.ak-right-in {
-      animation: akSlideFromRight 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+      animation: akSlideFromRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
     }
 
     @keyframes akSlideFromLeft {
@@ -723,10 +750,10 @@
 
     /* M4 (arma2.png): invertida en ángulo respecto al AK para que también quede culata abajo y cañón arriba */
     .crossed-gun.m4-left-in {
-      animation: m4SlideFromLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+      animation: m4SlideFromLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
     }
     .crossed-gun.m4-right-in {
-      animation: m4SlideFromRight 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+      animation: m4SlideFromRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
     }
 
     @keyframes m4SlideFromLeft {
@@ -764,12 +791,12 @@
     .single-side-tag-ct {
       color: #2563eb;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(59, 130, 246, 0.85);
-      animation: ctTagMoveToCenter 0.65s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+      animation: ctTagMoveToCenter 0.68s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
     }
     .single-side-tag-tt {
       color: #f59e0b;
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(251, 191, 36, 0.9);
-      animation: ttTagMoveToCenter 0.65s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+      animation: ttTagMoveToCenter 0.68s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
     }
 
     @keyframes ctTagMoveToCenter {
@@ -1165,7 +1192,6 @@
     let introHideTimeout = null;
     let activeRollToken = 0;
 
-    // Control de iluminación suave al pickear un mapa y retención de tarjetas estables
     let previousMapStatuses = {};
     let illuminatingPickSet = new Set();
     let revealedPickSet = new Set();
@@ -1177,6 +1203,11 @@
       illuminatingPickSet.add(mapName);
       revealedPickSet.delete(mapName);
       renderVeto();
+
+      requestAnimationFrame(() => {
+        const cardEl = document.querySelector(`.map-card[data-map-name="${mapName}"]`);
+        if (cardEl) cardEl.classList.add("pick-illumination");
+      });
 
       if (pickIlluminationTimers[mapName]) {
         clearTimeout(pickIlluminationTimers[mapName]);
@@ -1190,7 +1221,7 @@
           const wrap = document.querySelector(`.map-card[data-map-name="${mapName}"] .picked-reveal-wrap`);
           if (wrap) wrap.classList.add("revealed");
         });
-      }, 650);
+      }, 950);
     }
 
     function detectNewlyPickedMaps(incomingMaps) {
@@ -2039,7 +2070,9 @@
       let footerHtml = "";
 
       if (isIlluminating) {
-        footerHtml = `<div class="action-word">Elegido</div>`;
+        footerHtml = `<div class="action-word">Iluminando...</div>`;
+      } else if (m.status === "BANNED") {
+        footerHtml = "";
       } else if (m.status === "PICKED") {
         const resolved = getResolvedTeamsForMap(m);
         const viewerSide = getSideForCurrentViewer(resolved);
